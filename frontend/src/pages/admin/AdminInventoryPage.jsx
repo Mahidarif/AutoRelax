@@ -19,8 +19,17 @@ const AdminInventoryPage = () => {
   const [editItem, setEditItem] = useState(null);
   const [form, setForm] = useState(emptyProduct);
   const [saving, setSaving] = useState(false);
+  const [modalError, setModalError] = useState('');
 
-  const [categories, setCategories] = useState(['Oil Additives', 'Brake Oil', 'Coolants', 'Transmission Oil']);
+  const defaultCategories = [
+    'Oil & Additives',
+    'Brake Oil',
+    'Coolants',
+    'Transmission Oil',
+    'Car Shampoo and Cleaning items',
+    'Car Maintenance Items',
+  ];
+  const [categories, setCategories] = useState(defaultCategories);
   const [customCategory, setCustomCategory] = useState('');
   const [showCustomCat, setShowCustomCat] = useState(false);
 
@@ -38,9 +47,11 @@ const AdminInventoryPage = () => {
 
   // Fetch unique categories from DB on mount
   useEffect(() => {
-    api.get('/products').then(res => {
-      const dbCategories = [...new Set(res.data.map(p => p.category))].filter(Boolean);
-      setCategories(prev => [...new Set([...prev, ...dbCategories])]);
+    api.get('/products/categories').then(res => {
+      if (Array.isArray(res.data)) {
+        const dbCategories = res.data.filter(Boolean);
+        setCategories(prev => [...new Set([...prev, ...dbCategories])]);
+      }
     }).catch(console.error);
   }, []);
 
@@ -49,11 +60,15 @@ const AdminInventoryPage = () => {
     setForm(emptyProduct);
     setCustomCategory('');
     setShowCustomCat(false);
+    setModalError('');
     setShowModal(true);
   };
 
   const openEdit = (item) => {
     setEditItem(item);
+    if (item.category && !categories.includes(item.category)) {
+      setCategories(prev => [...new Set([...prev, item.category])]);
+    }
     setForm({
       name: item.name,
       price: item.price,
@@ -66,6 +81,7 @@ const AdminInventoryPage = () => {
     });
     setCustomCategory('');
     setShowCustomCat(false);
+    setModalError('');
     setShowModal(true);
   };
 
@@ -83,12 +99,28 @@ const AdminInventoryPage = () => {
   const handleSave = async (e) => {
     e.preventDefault();
     setSaving(true);
-    const finalCategory = showCustomCat ? customCategory : form.category;
+    setModalError('');
+    const finalCategory = showCustomCat ? customCategory.trim() : form.category;
+    if (!finalCategory) {
+      setModalError('Please select or enter a category name');
+      setSaving(false);
+      return;
+    }
+
+    const price = Number(form.price);
+    const purchasePrice = Number(form.purchasePrice);
+
+    if (purchasePrice >= price) {
+      setModalError('Purchase cost must be less than the retail price.');
+      setSaving(false);
+      return;
+    }
+
     const finalForm = { 
       ...form, 
       category: finalCategory, 
-      price: Number(form.price), 
-      purchasePrice: Number(form.purchasePrice),
+      price, 
+      purchasePrice,
       countInStock: Number(form.countInStock) 
     };
     try {
@@ -97,9 +129,12 @@ const AdminInventoryPage = () => {
       } else {
         await api.post('/products', finalForm);
       }
+      if (finalCategory && !categories.includes(finalCategory)) {
+        setCategories(prev => [...new Set([...prev, finalCategory])]);
+      }
       setShowModal(false);
       fetchInventory();
-    } catch (err) { alert(err.response?.data?.message || 'Error saving'); }
+    } catch (err) { setModalError(err.response?.data?.message || 'Error saving product'); }
     finally { setSaving(false); }
   };
 
@@ -196,6 +231,11 @@ const AdminInventoryPage = () => {
             <motion.div className="admin-modal-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowModal(false)}>
               <motion.div className="admin-modal" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }} transition={{ type: 'spring', stiffness: 200, damping: 20 }} onClick={e => e.stopPropagation()}>
                 <h2>{editItem ? 'Edit Product' : 'Add New Product'}</h2>
+                {modalError && (
+                  <div style={{ color: '#ef4444', background: '#fee2e2', padding: '0.6rem 0.8rem', borderRadius: '8px', marginBottom: '1rem', fontSize: '0.9rem', fontWeight: 500 }}>
+                    {modalError}
+                  </div>
+                )}
                 <form onSubmit={handleSave}>
                   <div className="admin-modal-field">
                     <label>Product Name</label>
@@ -227,6 +267,12 @@ const AdminInventoryPage = () => {
                     />
                   </div>
 
+                  {form.purchasePrice !== '' && form.price !== '' && Number(form.purchasePrice) >= Number(form.price) && (
+                    <div style={{ color: '#ef4444', fontSize: '0.85rem', marginTop: '-0.3rem', marginBottom: '0.8rem', fontWeight: 500 }}>
+                      ⚠️ Purchase cost must be less than retail price (Rs. {form.price || 0})
+                    </div>
+                  )}
+
                   <div className="admin-modal-field">
                     <label>Category</label>
                     <select
@@ -244,7 +290,7 @@ const AdminInventoryPage = () => {
                       style={{ width: '100%', padding: '0.65rem', borderRadius: '8px', border: '1px solid #E2E8F0' }}
                     >
                       <option value="">Select a category</option>
-                      {categories.map(cat => (
+                      {[...new Set([...categories, ...(form.category && form.category !== 'custom' ? [form.category] : [])])].map(cat => (
                         <option key={cat} value={cat}>{cat}</option>
                       ))}
                       <option value="custom">+ Add New Category...</option>

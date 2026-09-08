@@ -12,24 +12,50 @@ const Header = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [categories, setCategories] = useState([]);
+  const defaultCategories = [
+    'Oil & Additives',
+    'Brake Oil',
+    'Coolants',
+    'Transmission Oil',
+    'Car Shampoo and Cleaning items',
+    'Car Maintenance Items',
+  ];
+  const [categories, setCategories] = useState(defaultCategories);
   const location = useLocation();
   const navigate = useNavigate();
   const hoverTimeoutRef = useRef(null);
 
+  const [isVisible, setIsVisible] = useState(true);
+  const [lastScrollY, setLastScrollY] = useState(0);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      
+      // Hide if scrolling down and past 100px, show if scrolling up
+      if (currentScrollY > lastScrollY && currentScrollY > 100) {
+        setIsVisible(false);
+      } else {
+        setIsVisible(true);
+      }
+      
+      setLastScrollY(currentScrollY);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [lastScrollY]);
+
   useEffect(() => {
     api.get('/products/categories').then(res => {
-      setCategories(res.data.filter(Boolean));
+      if (Array.isArray(res.data) && res.data.length > 0) {
+        setCategories(res.data.filter(Boolean));
+      }
     }).catch(console.error);
   }, []);
 
   const getCategoryPath = (cat) => {
-    const c = cat.toLowerCase();
-    if (c === 'brake oil') return '/oil-additives/brake-oil';
-    if (c === 'coolants') return '/oil-additives/coolants';
-    if (c === 'transmission oil') return '/oil-additives/transmission-oil';
-    if (c === 'oil additives') return '/oil-additives';
-    return `/oil-additives/${encodeURIComponent(cat)}`;
+    return `/products?category=${encodeURIComponent(cat)}`;
   };
 
 
@@ -51,9 +77,7 @@ const Header = () => {
     return location.pathname.startsWith(path);
   };
 
-  const isProductsPage = 
-    location.pathname.startsWith('/products') || 
-    location.pathname.startsWith('/oil-additives');
+  const isProductsPage = location.pathname.startsWith('/products');
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -68,6 +92,15 @@ const Header = () => {
     <>
       <style>
         {`
+          .header {
+            transition: transform 0.3s ease-in-out !important;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+          }
+          .header.header-hidden {
+            transform: translateY(-100%) !important;
+          }
           .nav-dropdown {
             position: relative;
             display: inline-block;
@@ -194,7 +227,7 @@ const Header = () => {
           }
         `}
       </style>
-      <header className="header">
+      <header className={`header ${isVisible ? '' : 'header-hidden'}`}>
         <div className="container header-inner">
           <Link to="/" className="logo">
             <img src={logo} alt="AutoRelax Logo" style={{ height: '82px' }} />
@@ -207,8 +240,12 @@ const Header = () => {
               onMouseEnter={() => setDropdownOpen(true)}
               onMouseLeave={() => setDropdownOpen(false)}
             >
-              <Link to="/oil-additives" className={isActive('/oil-additives') ? 'active' : ''} style={{ position: 'relative' }}>
-                Oil & Additives
+              <Link 
+                to="/products" 
+                className={location.pathname === '/products' && location.search.includes('category') ? 'active' : ''} 
+                style={{ position: 'relative' }}
+              >
+                Categories
               </Link>
               {dropdownOpen && (
                 <div className="dropdown-menu">
@@ -216,7 +253,8 @@ const Header = () => {
                     <Link 
                       key={cat} 
                       to={getCategoryPath(cat)} 
-                      className={location.pathname === getCategoryPath(cat) ? 'active' : ''}
+                      className={location.search.toLowerCase() === `?category=${encodeURIComponent(cat).toLowerCase()}` ? 'active' : ''}
+                      onClick={() => setDropdownOpen(false)}
                     >
                       {cat}
                     </Link>
@@ -224,7 +262,7 @@ const Header = () => {
                 </div>
               )}
             </div>
-            <Link to="/products" className={isActive('/products') ? 'active' : ''}>Products</Link>
+            <Link to="/products" className={location.pathname === '/products' && !location.search ? 'active' : ''}>Products</Link>
             <Link to="/contact" className={isActive('/contact') ? 'active' : ''}>Contact Us</Link>
           </nav>
 

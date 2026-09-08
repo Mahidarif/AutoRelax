@@ -10,15 +10,25 @@ const AdminAddProductPage = () => {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const [categories, setCategories] = useState(['Oil Additives', 'Brake Oil', 'Coolants', 'Transmission Oil']);
+  const defaultCategories = [
+    'Oil & Additives',
+    'Brake Oil',
+    'Coolants',
+    'Transmission Oil',
+    'Car Shampoo and Cleaning items',
+    'Car Maintenance Items',
+  ];
+  const [categories, setCategories] = useState(defaultCategories);
   const [customCategory, setCustomCategory] = useState('');
   const [showCustomCat, setShowCustomCat] = useState(false);
 
   // Fetch unique categories from DB on mount
   useEffect(() => {
-    api.get('/products').then(res => {
-      const dbCategories = [...new Set(res.data.map(p => p.category))].filter(Boolean);
-      setCategories(prev => [...new Set([...prev, ...dbCategories])]);
+    api.get('/products/categories').then(res => {
+      if (Array.isArray(res.data)) {
+        const dbCategories = res.data.filter(Boolean);
+        setCategories(prev => [...new Set([...prev, ...dbCategories])]);
+      }
     }).catch(console.error);
   }, []);
 
@@ -37,12 +47,27 @@ const AdminAddProductPage = () => {
     e.preventDefault();
     setSaving(true);
     setError('');
-    const finalCategory = showCustomCat ? customCategory : form.category;
+    const finalCategory = showCustomCat ? customCategory.trim() : form.category;
+    if (!finalCategory) {
+      setError('Please select or enter a category name');
+      setSaving(false);
+      return;
+    }
+
+    const price = Number(form.price);
+    const purchasePrice = Number(form.purchasePrice);
+
+    if (purchasePrice >= price) {
+      setError('Purchase cost must be less than the retail price.');
+      setSaving(false);
+      return;
+    }
+
     const finalForm = { 
       ...form, 
       category: finalCategory, 
-      price: Number(form.price), 
-      purchasePrice: Number(form.purchasePrice),
+      price, 
+      purchasePrice,
       countInStock: Number(form.countInStock) 
     };
     try {
@@ -91,6 +116,12 @@ const AdminAddProductPage = () => {
               />
             </div>
 
+            {form.purchasePrice !== '' && form.price !== '' && Number(form.purchasePrice) >= Number(form.price) && (
+              <div style={{ color: '#ef4444', fontSize: '0.85rem', marginTop: '-0.3rem', marginBottom: '0.8rem', fontWeight: 500 }}>
+                ⚠️ Purchase cost must be less than retail price (Rs. {form.price || 0})
+              </div>
+            )}
+
             <div className="admin-modal-field">
               <label>Category</label>
               <select
@@ -108,7 +139,7 @@ const AdminAddProductPage = () => {
                 style={{ width: '100%', padding: '0.65rem', borderRadius: '8px', border: '1px solid #E2E8F0' }}
               >
                 <option value="">Select a category</option>
-                {categories.map(cat => (
+                {[...new Set([...categories, ...(form.category && form.category !== 'custom' ? [form.category] : [])])].map(cat => (
                   <option key={cat} value={cat}>{cat}</option>
                 ))}
                 <option value="custom">+ Add New Category...</option>

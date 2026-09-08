@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import Header from './components/Header';
@@ -8,10 +8,6 @@ import ProtectedRoute from './components/ProtectedRoute';
 import HomePage from './pages/HomePage';
 import ProductPage from './pages/ProductPage';
 import ProductsPage from './pages/ProductsPage';
-import OilAdditivesPage from './pages/OilAdditivesPage';
-import BrakeOilPage from './pages/BrakeOilPage';
-import CoolantsPage from './pages/CoolantsPage';
-import TransmissionOilPage from './pages/TransmissionOilPage';
 import ContactPage from './pages/ContactPage';
 import CartPage from './pages/CartPage';
 import LoginPage from './pages/LoginPage';
@@ -28,6 +24,7 @@ import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AdminInventoryPage from './pages/admin/AdminInventoryPage';
 import AdminReportsPage from './pages/admin/AdminReportsPage';
 import AdminAddProductPage from './pages/admin/AdminAddProductPage';
+import AdminReturnsDamagesPage from './pages/admin/AdminReturnsDamagesPage';
 
 function App() {
   return (
@@ -47,6 +44,7 @@ function App() {
             >
               <Route path="dashboard" element={<AdminDashboardPage />} />
               <Route path="inventory" element={<AdminInventoryPage />} />
+              <Route path="returns-damages" element={<AdminReturnsDamagesPage />} />
               <Route path="reports" element={<AdminReportsPage />} />
               <Route path="add-product" element={<AdminAddProductPage />} />
             </Route>
@@ -61,11 +59,11 @@ function App() {
                     <Routes>
                       <Route path="/" element={<HomePage />} />
                       <Route path="/products" element={<ProductsPage />} />
-                      <Route path="/oil-additives" element={<OilAdditivesPage />} />
-                      <Route path="/oil-additives/:category" element={<OilAdditivesPage />} />
-                      <Route path="/oil-additives/brake-oil" element={<BrakeOilPage />} />
-                      <Route path="/oil-additives/coolants" element={<CoolantsPage />} />
-                      <Route path="/oil-additives/transmission-oil" element={<TransmissionOilPage />} />
+                      <Route path="/oil-additives" element={<Navigate to={`/products?category=${encodeURIComponent('Oil & Additives')}`} replace />} />
+                      <Route path="/oil-additives/brake-oil" element={<Navigate to={`/products?category=${encodeURIComponent('Brake Oil')}`} replace />} />
+                      <Route path="/oil-additives/coolants" element={<Navigate to={`/products?category=${encodeURIComponent('Coolants')}`} replace />} />
+                      <Route path="/oil-additives/transmission-oil" element={<Navigate to={`/products?category=${encodeURIComponent('Transmission Oil')}`} replace />} />
+                      <Route path="/oil-additives/:category" element={<Navigate to="/products" replace />} />
                       <Route path="/contact" element={<ContactPage />} />
                       <Route path="/product/:id" element={<ProductPage />} />
                       <Route path="/cart" element={<CartPage />} />

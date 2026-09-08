@@ -1,6 +1,7 @@
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import User from '../models/User.js';
+import ReturnDamage from '../models/ReturnDamage.js';
 
 // GET /api/admin/stats — Dashboard summary cards
 export const getDashboardStats = async (req, res, next) => {
@@ -8,6 +9,7 @@ export const getDashboardStats = async (req, res, next) => {
     const totalOrders = await Order.countDocuments();
     const orders = await Order.find({});
     const products = await Product.find({});
+    const returnDamages = await ReturnDamage.find({});
     
     // Map of product ID -> purchasePrice
     const costMap = {};
@@ -25,7 +27,12 @@ export const getDashboardStats = async (req, res, next) => {
       });
     });
 
-    const totalExpenses = orders.reduce((s, o) => s + o.shippingPrice, 0);
+    const totalReturnDamageLoss = returnDamages.reduce((s, r) => s + (r.totalLoss || 0), 0);
+    const totalDeliveryLoss = returnDamages.reduce((s, r) => s + (r.deliveryFeePaidBySeller || 0), 0);
+    const totalReturnsCount = returnDamages.filter(r => r.type === 'Returned').reduce((s, r) => s + r.qty, 0);
+    const totalDamagedCount = returnDamages.filter(r => r.type === 'Damaged' || r.condition === 'Scrapped/Damaged').reduce((s, r) => s + r.qty, 0);
+
+    const totalExpenses = orders.reduce((s, o) => s + o.shippingPrice, 0) + totalReturnDamageLoss;
     const invoiceDue = orders.filter(o => !o.isPaid).reduce((s, o) => s + o.totalPrice, 0);
 
     const totalProducts = await Product.countDocuments();
@@ -43,6 +50,10 @@ export const getDashboardStats = async (req, res, next) => {
       lowStock,
       outOfStock,
       totalUsers,
+      totalReturnDamageLoss,
+      totalDeliveryLoss,
+      totalReturnsCount,
+      totalDamagedCount,
     });
   } catch (err) {
     next(err);
@@ -90,6 +101,7 @@ export const getReports = async (req, res, next) => {
   try {
     const orders = await Order.find({}).sort({ createdAt: 1 });
     const products = await Product.find({});
+    const returnDamages = await ReturnDamage.find({});
     
     // Map of product ID -> purchasePrice
     const costMap = {};
@@ -103,7 +115,9 @@ export const getReports = async (req, res, next) => {
     const monthlyData = months.map((m, i) => {
       const monthOrders = orders.filter(o => new Date(o.createdAt).getMonth() === i);
       const revenue = monthOrders.reduce((s, o) => s + o.totalPrice, 0);
-      const expenses = monthOrders.reduce((s, o) => s + o.shippingPrice, 0);
+      const monthReturnsDamages = returnDamages.filter(r => new Date(r.createdAt).getMonth() === i);
+      const monthRDLoss = monthReturnsDamages.reduce((s, r) => s + (r.totalLoss || 0), 0);
+      const expenses = monthOrders.reduce((s, o) => s + o.shippingPrice, 0) + monthRDLoss;
       
       let totalCostOfItems = 0;
       monthOrders.forEach(o => {
@@ -128,10 +142,11 @@ export const getReports = async (req, res, next) => {
       });
     });
 
-    const totalProfit = totalRevenue - totalExpenses - totalItemsCost;
+    const totalReturnLoss = returnDamages.reduce((s, r) => s + (r.totalLoss || 0), 0);
+    const totalProfit = totalRevenue - totalExpenses - totalItemsCost - totalReturnLoss;
 
     // Recent expenses list
-    const recentExpenses = orders.slice(-10).map(o => ({
+    const orderExpenses = orders.slice(-10).map(o => ({
       _id: o._id,
       description: `Order #${o._id.toString().slice(-6)}`,
       amount: o.shippingPrice,
@@ -139,13 +154,163 @@ export const getReports = async (req, res, next) => {
       date: o.createdAt,
     }));
 
+    const rdExpenses = returnDamages.slice(-10).map(r => ({
+      _id: r._id,
+      description: `${r.type} (${r.productName}) - ${r.condition}`,
+      amount: r.totalLoss,
+      total: r.totalLoss,
+      date: r.createdAt,
+    }));
+
+    const recentExpenses = [...orderExpenses, ...rdExpenses]
+      .sort((a, b) => new Date(b.date) - new Date(a.date))
+      .slice(0, 10);
+
     res.json({
       monthlyData,
       totalRevenue,
       totalExpenses,
       totalProfit,
+      totalReturnLoss,
       recentExpenses,
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// GET /api/admin/returns-damages — List return and damage records with summary
+export const getReturnDamages = async (req, res, next) => {
+  try {
+    const keyword = req.query.keyword
+      ? { productName: { $regex: req.query.keyword, $options: 'i' } }
+      : {};
+    const filterType = req.query.type ? { type: req.query.type } : {};
+    const query = { ...keyword, ...filterType };
+
+    const records = await ReturnDamage.find(query).sort({ createdAt: -1 });
+
+    const allRecords = await ReturnDamage.find({});
+    const summary = {
+      totalReturns: allRecords.filter(r => r.type === 'Returned').reduce((s, r) => s + r.qty, 0),
+      totalDamaged: allRecords.filter(r => r.type === 'Damaged' || r.condition === 'Scrapped/Damaged').reduce((s, r) => s + r.qty, 0),
+      totalDeliveryLoss: allRecords.reduce((s, r) => s + (r.deliveryFeePaidBySeller || 0), 0),
+      totalNetLoss: allRecords.reduce((s, r) => s + (r.totalLoss || 0), 0),
+    };
+
+    res.json({ records, summary });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /api/admin/returns-damages — Create a return or damage record
+export const createReturnDamage = async (req, res, next) => {
+  try {
+    const {
+      type, // 'Returned' | 'Damaged'
+      productId,
+      qty = 1,
+      condition, // 'Restocked' | 'Scrapped/Damaged'
+      deliveryFeePaidBySeller = 0,
+      reason = '',
+      orderIdDisplay = '',
+    } = req.body;
+
+    if (!productId) {
+      res.status(400);
+      throw new Error('Product is required');
+    }
+
+    const quantity = Number(qty);
+    if (isNaN(quantity) || quantity <= 0) {
+      res.status(400);
+      throw new Error('Quantity must be at least 1');
+    }
+
+    const product = await Product.findById(productId);
+    if (!product) {
+      res.status(404);
+      throw new Error('Product not found');
+    }
+
+    const costPrice = product.purchasePrice || 0;
+    const deliveryLoss = Number(deliveryFeePaidBySeller) || 0;
+    let itemLoss = 0;
+
+    // Logic:
+    // If type === 'Returned':
+    //   - If condition === 'Restocked': stock += qty, itemLoss = 0
+    //   - If condition === 'Scrapped/Damaged': stock unchanged, itemLoss = costPrice * qty
+    // If type === 'Damaged' (e.g. warehouse or direct damage):
+    //   - stock -= qty (ensure not negative, or decrement), itemLoss = costPrice * qty
+    //   - condition = 'Scrapped/Damaged'
+
+    let finalCondition = condition;
+    if (type === 'Damaged') {
+      finalCondition = 'Scrapped/Damaged';
+      product.countInStock = Math.max(0, product.countInStock - quantity);
+      itemLoss = costPrice * quantity;
+      await product.save();
+    } else if (type === 'Returned') {
+      if (condition === 'Restocked') {
+        product.countInStock += quantity;
+        itemLoss = 0;
+        await product.save();
+      } else {
+        // Scrapped / Damaged return
+        finalCondition = 'Scrapped/Damaged';
+        itemLoss = costPrice * quantity;
+      }
+    }
+
+    const totalLoss = itemLoss + deliveryLoss;
+
+    const record = await ReturnDamage.create({
+      type,
+      product: product._id,
+      productName: product.name,
+      orderIdDisplay,
+      qty: quantity,
+      condition: finalCondition,
+      inventoryAdjusted: true,
+      purchasePrice: costPrice,
+      deliveryFeePaidBySeller: deliveryLoss,
+      itemLoss,
+      totalLoss,
+      reason,
+      loggedBy: req.user?._id,
+    });
+
+    res.status(201).json(record);
+  } catch (err) {
+    next(err);
+  }
+};
+
+// DELETE /api/admin/returns-damages/:id — Delete return/damage record and roll back stock
+export const deleteReturnDamage = async (req, res, next) => {
+  try {
+    const record = await ReturnDamage.findById(req.params.id);
+    if (!record) {
+      res.status(404);
+      throw new Error('Record not found');
+    }
+
+    // Rollback inventory adjustment if it was adjusted
+    const product = await Product.findById(record.product);
+    if (product && record.inventoryAdjusted) {
+      if (record.type === 'Returned' && record.condition === 'Restocked') {
+        product.countInStock = Math.max(0, product.countInStock - record.qty);
+        await product.save();
+      } else if (record.type === 'Damaged') {
+        product.countInStock += record.qty;
+        await product.save();
+      }
+    }
+
+    await record.deleteOne();
+    res.json({ message: 'Record removed and inventory restored' });
   } catch (err) {
     next(err);
   }

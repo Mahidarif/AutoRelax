@@ -369,6 +369,15 @@ const HomePage = () => {
               grid-template-columns: 1fr !important;
             }
           }
+
+          .home-category-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+          }
+          .home-category-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 10px 25px rgba(14, 61, 91, 0.18) !important;
+          }
         `}
       </style>
 
@@ -478,13 +487,20 @@ const HomePage = () => {
           }}>
 
             {/* Product Card 1 - Engine Oil */}
-            <div style={{
-              background: '#fff',
-              borderRadius: '16px',
-              boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-              overflow: 'hidden',
-              position: 'relative'
-            }}>
+            <div 
+              className="home-category-card"
+              onClick={() => navigate(`/products?category=${encodeURIComponent('Oil & Additives')}`)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(`/products?category=${encodeURIComponent('Oil & Additives')}`); }}
+              style={{
+                background: '#fff',
+                borderRadius: '16px',
+                boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+                overflow: 'hidden',
+                position: 'relative'
+              }}
+            >
               <div style={{ position: 'relative', height: '200px' }}>
                 <img src={aboutUs2} alt="Engine Oil" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 <div style={{
@@ -514,13 +530,20 @@ const HomePage = () => {
             </div>
 
             {/* Product Card 2 - Car Shampoo */}
-            <div style={{
-              background: '#fff',
-              borderRadius: '16px',
-              boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-              overflow: 'hidden',
-              position: 'relative'
-            }}>
+            <div 
+              className="home-category-card"
+              onClick={() => navigate(`/products?category=${encodeURIComponent('Car Shampoo and Cleaning items')}`)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(`/products?category=${encodeURIComponent('Car Shampoo and Cleaning items')}`); }}
+              style={{
+                background: '#fff',
+                borderRadius: '16px',
+                boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+                overflow: 'hidden',
+                position: 'relative'
+              }}
+            >
               <div style={{ position: 'relative', height: '200px' }}>
                 <img src={aboutUs1} alt="Car Shampoo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 <div style={{
@@ -550,13 +573,20 @@ const HomePage = () => {
             </div>
 
             {/* Product Card 3 - Car Maintenance */}
-            <div style={{
-              background: '#fff',
-              borderRadius: '16px',
-              boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-              overflow: 'hidden',
-              position: 'relative'
-            }}>
+            <div 
+              className="home-category-card"
+              onClick={() => navigate(`/products?category=${encodeURIComponent('Car Maintenance Items')}`)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(`/products?category=${encodeURIComponent('Car Maintenance Items')}`); }}
+              style={{
+                background: '#fff',
+                borderRadius: '16px',
+                boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
+                overflow: 'hidden',
+                position: 'relative'
+              }}
+            >
               <div style={{ position: 'relative', height: '200px' }}>
                 <img src={heroSd} alt="Car Maintenance" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 <div style={{

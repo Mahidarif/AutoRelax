@@ -29,6 +29,7 @@ const AdminDashboardPage = () => {
     { label: 'Total Sales', value: formatPrice(stats.totalSales), cls: 'sales', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg> },
     { label: 'Total Purchase', value: formatPrice(stats.totalPurchases), cls: 'purchase', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0"/></svg> },
     { label: 'Total Expenses', value: formatPrice(stats.totalExpenses), cls: 'expenses', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 14l6-6M4 4h16v16H4z"/></svg> },
+    { label: 'Return/Damage Loss', value: formatPrice(stats.totalReturnDamageLoss || 0), cls: 'expenses', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg> },
     { label: 'Invoice Due', value: formatPrice(stats.invoiceDue), cls: 'invoice', icon: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg> },
   ] : [];
 

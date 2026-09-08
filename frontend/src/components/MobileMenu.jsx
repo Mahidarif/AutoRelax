@@ -87,11 +87,21 @@ const MobileMenu = ({ isOpen, onClose }) => {
     }
   `;
   const location = useLocation();
-  const [categories, setCategories] = useState([]);
+  const defaultCategories = [
+    'Oil & Additives',
+    'Brake Oil',
+    'Coolants',
+    'Transmission Oil',
+    'Car Shampoo and Cleaning items',
+    'Car Maintenance Items',
+  ];
+  const [categories, setCategories] = useState(defaultCategories);
 
   useEffect(() => {
     api.get('/products/categories').then(res => {
-      setCategories(res.data.filter(Boolean));
+      if (Array.isArray(res.data) && res.data.length > 0) {
+        setCategories(res.data.filter(Boolean));
+      }
     }).catch(console.error);
   }, []);
 
@@ -103,12 +113,7 @@ const MobileMenu = ({ isOpen, onClose }) => {
   };
 
   const getCategoryPath = (cat) => {
-    const c = cat.toLowerCase();
-    if (c === 'brake oil') return '/oil-additives/brake-oil';
-    if (c === 'coolants') return '/oil-additives/coolants';
-    if (c === 'transmission oil') return '/oil-additives/transmission-oil';
-    if (c === 'oil additives') return '/oil-additives';
-    return `/oil-additives/${encodeURIComponent(cat)}`;
+    return `/products?category=${encodeURIComponent(cat)}`;
   };
 
   return (
@@ -128,12 +133,12 @@ const MobileMenu = ({ isOpen, onClose }) => {
         <Link to="/" className={isActive('/') ? 'active' : ''} onClick={onClose}>Home</Link>
 
         <div className="sidebar-dropdown">
-          <Link to="/oil-additives" className={isActive('/oil-additives') ? 'active' : ''} onClick={onClose}>Oil & Additives</Link>
+          <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0e3d5b', padding: '0.25rem 0' }}>Categories</span>
           {categories.map(cat => (
             <Link 
               key={cat} 
               to={getCategoryPath(cat)} 
-              className={isActive(getCategoryPath(cat)) ? 'active' : ''} 
+              className={location.search.toLowerCase() === `?category=${encodeURIComponent(cat).toLowerCase()}` ? 'active' : ''} 
               onClick={onClose}
             >
               {cat}
@@ -141,7 +146,7 @@ const MobileMenu = ({ isOpen, onClose }) => {
           ))}
         </div>
 
-        <Link to="/products" className={isActive('/products') ? 'active' : ''} onClick={onClose}>Products</Link>
+        <Link to="/products" className={location.pathname === '/products' && !location.search ? 'active' : ''} onClick={onClose}>Products</Link>
         <Link to="/contact" className={isActive('/contact') ? 'active' : ''} onClick={onClose}>Contact Us</Link>
       </div>
     </>

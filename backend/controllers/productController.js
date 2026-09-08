@@ -6,7 +6,9 @@ export const getProducts = async (req, res) => {
   const keyword = req.query.keyword
     ? { name: { $regex: req.query.keyword, $options: 'i' } }
     : {};
-  const category = req.query.category ? { category: req.query.category } : {};
+  const category = req.query.category
+    ? { category: { $regex: new RegExp(`^${req.query.category.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') } }
+    : {};
 
   const filter = { ...keyword, ...category };
   const count = await Product.countDocuments(filter);
@@ -27,6 +29,11 @@ export const getProductById = async (req, res) => {
 };
 
 export const createProduct = async (req, res) => {
+  const { price, purchasePrice } = req.body;
+  if (purchasePrice !== undefined && price !== undefined && Number(purchasePrice) >= Number(price)) {
+    return res.status(400).json({ message: 'Purchase cost must be less than the retail price' });
+  }
+
   const product = new Product({
     name: 'Sample Product',
     price: 0,
@@ -44,6 +51,13 @@ export const updateProduct = async (req, res) => {
   const product = await Product.findById(req.params.id);
   if (!product) {
     return res.status(404).json({ message: 'Product not found' });
+  }
+
+  const newPrice = req.body.price !== undefined ? Number(req.body.price) : product.price;
+  const newPurchasePrice = req.body.purchasePrice !== undefined ? Number(req.body.purchasePrice) : product.purchasePrice;
+
+  if (newPurchasePrice !== undefined && newPrice !== undefined && newPurchasePrice >= newPrice) {
+    return res.status(400).json({ message: 'Purchase cost must be less than the retail price' });
   }
 
   Object.assign(product, req.body);
@@ -94,6 +108,35 @@ export const createProductReview = async (req, res) => {
 };
 
 export const getCategories = async (req, res) => {
-  const categories = await Product.distinct('category');
+  const defaultCategories = [
+    'Oil & Additives',
+    'Brake Oil',
+    'Coolants',
+    'Transmission Oil',
+    'Car Shampoo and Cleaning items',
+    'Car Maintenance Items',
+  ];
+  const dbCategories = await Product.distinct('category');
+
+  const normalize = (cat) => {
+    const lower = (cat || '').toLowerCase().replace(/&/g, 'and').replace(/\s+/g, ' ').trim();
+    if (lower === 'oil additives' || lower === 'oil and additives' || lower === 'engine oil') return 'Oil & Additives';
+    if (lower === 'brake oil' || lower === 'brake oils') return 'Brake Oil';
+    if (lower === 'coolant' || lower === 'coolants') return 'Coolants';
+    if (lower === 'transmission oil' || lower === 'transmission oils') return 'Transmission Oil';
+    if (lower.includes('shampoo') || lower.includes('cleaning')) return 'Car Shampoo and Cleaning items';
+    if (lower.includes('maintenance')) return 'Car Maintenance Items';
+    return cat.trim();
+  };
+
+  const seen = new Set();
+  const categories = [];
+  for (const cat of [...defaultCategories, ...dbCategories.filter(Boolean)]) {
+    const norm = normalize(cat);
+    if (norm && !seen.has(norm.toLowerCase())) {
+      seen.add(norm.toLowerCase());
+      categories.push(norm);
+    }
+  }
   res.json(categories);
 };

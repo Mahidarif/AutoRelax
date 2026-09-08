@@ -32,7 +32,10 @@ const ProductsPage = () => {
 
   const [keyword, setKeyword] = useState('');
 
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('category') || '';
+  });
 
   const [page, setPage] = useState(1);
 
@@ -48,31 +51,66 @@ const ProductsPage = () => {
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const search = params.get('search') || '';
+    const cat = params.get('category') || '';
     setSearchQuery(search);
+    setCategory(cat);
   }, [location.search]);
 
+  const defaultCategories = [
+    'Oil & Additives',
+    'Brake Oil',
+    'Coolants',
+    'Transmission Oil',
+    'Car Shampoo and Cleaning items',
+    'Car Maintenance Items',
+  ];
 
+  const normalizeCategory = (cat) => {
+    if (!cat) return '';
+    const clean = cat.trim();
+    const lower = clean.toLowerCase().replace(/&/g, 'and').replace(/\s+/g, ' ');
+    if (lower === 'oil additives' || lower === 'oil and additives' || lower === 'engine oil') {
+      return 'Oil & Additives';
+    }
+    if (lower === 'brake oil' || lower === 'brake oils') {
+      return 'Brake Oil';
+    }
+    if (lower === 'coolant' || lower === 'coolants') {
+      return 'Coolants';
+    }
+    if (lower === 'transmission oil' || lower === 'transmission oils') {
+      return 'Transmission Oil';
+    }
+    if (lower.includes('shampoo') || lower.includes('cleaning')) {
+      return 'Car Shampoo and Cleaning items';
+    }
+    if (lower.includes('maintenance')) {
+      return 'Car Maintenance Items';
+    }
+    return clean;
+  };
 
   useEffect(() => {
-
     const fetchCategories = async () => {
-
       try {
-
         const { data } = await api.get('/products/categories');
-
-        setCategories(data);
-
+        const rawList = Array.isArray(data) && data.length > 0 ? data : defaultCategories;
+        const seen = new Set();
+        const normalized = [];
+        for (const cat of [...defaultCategories, ...rawList]) {
+          const norm = normalizeCategory(cat);
+          if (norm && !seen.has(norm.toLowerCase())) {
+            seen.add(norm.toLowerCase());
+            normalized.push(norm);
+          }
+        }
+        setCategories(normalized);
       } catch {
-
-        /* categories are optional */
-
+        setCategories(defaultCategories);
       }
-
     };
 
     fetchCategories();
-
   }, []);
 
 
@@ -168,38 +206,40 @@ const ProductsPage = () => {
     { _id: '18', name: 'Automatic Transmission Fluid', price: 3800, category: 'Transmission Oil' },
 
     // Oil & Additives products
-
     { _id: '19', name: 'Premium Engine Oil 5W-30', price: 4500, category: 'Oil & Additives' },
-
     { _id: '20', name: 'Synthetic Motor Oil', price: 5200, category: 'Oil & Additives' },
-
     { _id: '21', name: 'Diesel Engine Oil', price: 3800, category: 'Oil & Additives' },
-
     { _id: '22', name: 'Power Steering Fluid', price: 2200, category: 'Oil & Additives' },
-
     { _id: '23', name: 'Brake Fluid DOT 3', price: 1800, category: 'Oil & Additives' },
-
     { _id: '24', name: 'Engine Oil Additive', price: 1500, category: 'Oil & Additives' },
-
     { _id: '25', name: 'Fuel System Cleaner', price: 1200, category: 'Oil & Additives' },
-
     { _id: '26', name: 'Oil Treatment', price: 950, category: 'Oil & Additives' },
 
+    // Car Shampoo and Cleaning items
+    { _id: '27', name: 'Ultra Foam Car Shampoo', price: 1400, category: 'Car Shampoo and Cleaning items' },
+    { _id: '28', name: 'Ceramic Wash & Wax', price: 2100, category: 'Car Shampoo and Cleaning items' },
+    { _id: '29', name: 'Interior Detailer Cleaner', price: 1250, category: 'Car Shampoo and Cleaning items' },
+    { _id: '30', name: 'Microfiber Wash Mitt & Towel Kit', price: 850, category: 'Car Shampoo and Cleaning items' },
+    { _id: '31', name: 'Tire & Wheel Cleaner Spray', price: 1600, category: 'Car Shampoo and Cleaning items' },
+
+    // Car Maintenance Items
+    { _id: '32', name: 'Heavy Duty Oil Filter Wrench', price: 1100, category: 'Car Maintenance Items' },
+    { _id: '33', name: 'Digital Tire Pressure Gauge', price: 1750, category: 'Car Maintenance Items' },
+    { _id: '34', name: 'Battery Terminal Cleaner & Protector', price: 950, category: 'Car Maintenance Items' },
+    { _id: '35', name: 'Spark Plug Gap & Service Tool', price: 800, category: 'Car Maintenance Items' },
+    { _id: '36', name: 'Funnel Set for Fluid Transfer', price: 650, category: 'Car Maintenance Items' },
   ];
-
-
 
   const displayProducts = products.length > 0 ? products : mockProducts;
 
-
-
-  // Filter products based on search query
-
-  const filteredProducts = displayProducts.filter(product =>
-
-    product.name.toLowerCase().includes(searchQuery.toLowerCase())
-
-  );
+  // Filter products based on search query and category
+  const filteredProducts = displayProducts.filter((product) => {
+    const matchesSearch = !searchQuery || product.name.toLowerCase().includes(searchQuery.toLowerCase());
+    if (!category) return matchesSearch;
+    const selectedNorm = normalizeCategory(category).toLowerCase();
+    const productNorm = normalizeCategory(product.category).toLowerCase();
+    return matchesSearch && selectedNorm === productNorm;
+  });
 
 
 
@@ -276,43 +316,27 @@ const ProductsPage = () => {
             className={`filter-btn ${!category ? 'active' : ''}`}
 
             onClick={() => {
-
               setCategory('');
-
               setPage(1);
-
+              navigate('/products');
             }}
-
           >
-
             All
-
           </button>
 
           {categories.map((cat) => (
-
             <button
-
               key={cat}
-
               type="button"
-
-              className={`filter-btn ${category === cat ? 'active' : ''}`}
-
+              className={`filter-btn ${normalizeCategory(category).toLowerCase() === normalizeCategory(cat).toLowerCase() ? 'active' : ''}`}
               onClick={() => {
-
                 setCategory(cat);
-
                 setPage(1);
-
+                navigate(`/products?category=${encodeURIComponent(cat)}`);
               }}
-
             >
-
               {cat}
-
             </button>
-
           ))}
 
         </div>
