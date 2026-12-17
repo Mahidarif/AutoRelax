@@ -24,12 +24,27 @@
   --shadow: 0 4px 24px rgba(15, 23, 42, 0.08);
 }
 
+html,
+body {
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   font-family: 'DM Sans', 'Poppins', system-ui, sans-serif;
   background: var(--bg);
   color: var(--text);
   line-height: 1.6;
   min-height: 100vh;
+}
+
+a,
+button,
+input,
+select,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
 }
 
 a {
@@ -58,6 +73,7 @@ img {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
 }
 
 .main {
@@ -376,25 +392,27 @@ img {
 
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 22px;
 }
 
 @media (max-width: 1200px) {
   .product-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 900px) {
   .product-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 560px) {
   .product-grid {
     grid-template-columns: 1fr;
+    gap: 16px;
   }
 }
 
@@ -1263,22 +1281,21 @@ textarea {
 
 /* Ask Me Banner */
 .ask-me-banner {
-  width: 100vw;
-  position: relative;
-  left: 50%;
-  right: 50%;
-  margin-left: -50vw;
-  margin-right: -50vw;
+  width: 100%;
   background: #e8721b;
   color: #ffffff;
-  padding: 1.25rem 0;
+  padding: 1.15rem 1rem;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  font-size: 1.35rem;
+  font-size: clamp(1.1rem, 2.4vw, 1.35rem);
   font-weight: 900;
   cursor: pointer;
+  border-radius: 12px;
   transition: background-color 0.2s, transform 0.2s;
-  margin-top: 3.5rem;
-  margin-bottom: -3rem; /* offset main padding bottom */
+  margin-top: 3rem;
 }
 
 .ask-me-banner:hover {

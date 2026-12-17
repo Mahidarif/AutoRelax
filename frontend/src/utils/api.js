@@ -6,12 +6,34 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const userInfo = sessionStorage.getItem('userInfo');
-  if (userInfo) {
-    const { token } = JSON.parse(userInfo);
-    config.headers.Authorization = `Bearer ${token}`;
+  try {
+    const raw = sessionStorage.getItem('userInfo');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed?.token) {
+        config.headers.Authorization = `Bearer ${parsed.token}`;
+      }
+    }
+  } catch {
+    sessionStorage.removeItem('userInfo');
   }
   return config;
 });
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    const url = error.config?.url || '';
+    const isAuthEndpoint = url.includes('/users/login') || url.includes('/users/register');
+
+    if (status === 401 && !isAuthEndpoint && sessionStorage.getItem('userInfo')) {
+      sessionStorage.removeItem('userInfo');
+      window.dispatchEvent(new Event('auth:expired'));
+    }
+
+    return Promise.reject(error);
+  }
+);
 
 export default api;

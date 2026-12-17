@@ -27,5 +27,9 @@ const productSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+productSchema.index({ category: 1, createdAt: -1 });
+productSchema.index({ countInStock: 1 });
+productSchema.index({ name: 1 });
+
 const Product = mongoose.model('Product', productSchema);
 export default Product;

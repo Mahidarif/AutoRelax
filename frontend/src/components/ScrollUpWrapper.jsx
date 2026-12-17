@@ -13,7 +13,7 @@ export default function ScrollUpWrapper({ children }) {
       }
     };
 
-    window.addEventListener('scroll', toggleVisibility);
+    window.addEventListener('scroll', toggleVisibility, { passive: true });
     return () => window.removeEventListener('scroll', toggleVisibility);
   }, []);
 
@@ -26,32 +26,54 @@ export default function ScrollUpWrapper({ children }) {
 
   return (
     <>
+      <style>
+        {`
+          .scroll-up-btn {
+            position: fixed;
+            bottom: 5.5rem;
+            right: 1.5rem;
+            z-index: 999;
+            background-color: #0e3d5b;
+            color: #ffffff;
+            border: none;
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            font-size: 22px;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(14, 61, 91, 0.28);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+          }
+
+          .scroll-up-btn:hover {
+            background-color: #e8721b;
+            transform: translateY(-2px);
+          }
+
+          @media (max-width: 480px) {
+            .scroll-up-btn {
+              bottom: 5.1rem;
+              right: 1.1rem;
+              width: 48px;
+              height: 48px;
+            }
+          }
+        `}
+      </style>
+
       {/* Renders your original, untouched Footer component */}
       {children}
 
-      {/* Floating Scroll Button injected externally */}
+      {/* Floating Scroll Button stacked cleanly above the Chatbot launcher */}
       {isVisible && (
         <button
+          type="button"
+          className="scroll-up-btn"
           onClick={scrollToTop}
           aria-label="Scroll to top"
-          style={{
-            position: 'fixed',
-            bottom: '2rem',
-            right: '2rem',
-            zIndex: 999,
-            backgroundColor: '#0e3d5b', // Matches your Navigation header color
-            color: 'white',
-            border: 'none',
-            borderRadius: '0%',
-            width: '70px',
-            height: '70px',
-            fontSize: '35px',
-            cursor: 'pointer',
-            boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.3)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center'
-          }}
         >
           &#8593;
         </button>

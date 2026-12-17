@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useLocation } from 'react-router-dom';
 import api from '../utils/api';
+import { useCart } from '../context/CartContext';
 import Loader from '../components/Loader';
 import Message from '../components/Message';
 import { formatPrice, getErrorMessage } from '../utils/helpers';
@@ -8,6 +9,7 @@ import { formatPrice, getErrorMessage } from '../utils/helpers';
 const OrderPage = () => {
   const { id } = useParams();
   const location = useLocation();
+  const { clearCart } = useCart();
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -15,11 +17,20 @@ const OrderPage = () => {
   const searchParams = new URLSearchParams(location.search);
   const paymentStatus = searchParams.get('payment');
   const paymentMessage = searchParams.get('message');
+  const guestToken = searchParams.get('token');
+
+  useEffect(() => {
+    if (paymentStatus === 'success') {
+      clearCart();
+    }
+  }, [paymentStatus]);
 
   useEffect(() => {
     const fetchOrder = async () => {
       try {
-        const { data } = await api.get(`/orders/${id}`);
+        const { data } = await api.get(`/orders/${id}`, {
+          params: guestToken ? { token: guestToken } : {},
+        });
         setOrder(data);
       } catch (err) {
         setError(getErrorMessage(err));
@@ -28,7 +39,7 @@ const OrderPage = () => {
       }
     };
     fetchOrder();
-  }, [id]);
+  }, [id, guestToken]);
 
   if (loading) return <Loader />;
   if (error) return <Message variant="error">{error}</Message>;

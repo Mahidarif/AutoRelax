@@ -7,6 +7,7 @@ import {
   getReturnDamages,
   createReturnDamage,
   deleteReturnDamage,
+  changeAdminPassword,
 } from '../controllers/adminController.js';
 
 const router = express.Router();
@@ -24,5 +25,7 @@ router.route('/returns-damages')
 
 router.route('/returns-damages/:id')
   .delete(deleteReturnDamage);
+
+router.put('/change-password', changeAdminPassword);
 
 export default router;

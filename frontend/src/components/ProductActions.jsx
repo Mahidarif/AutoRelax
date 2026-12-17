@@ -1,6 +1,6 @@
 import React from 'react';
 
-const ProductActions = ({ qty, setQty, inStock, maxQty, onAddToCart, onAddToWishlist }) => {
+const ProductActions = ({ qty, setQty, inStock, maxQty, wishlisted = false, onAddToCart, onAddToWishlist }) => {
   const stockLimit = maxQty || 10;
 
   return (
@@ -47,8 +47,9 @@ const ProductActions = ({ qty, setQty, inStock, maxQty, onAddToCart, onAddToWish
         type="button"
         className="btn-add-wishlist"
         onClick={onAddToWishlist}
+        aria-pressed={wishlisted}
       >
-        Add Wish List
+        {wishlisted ? 'Saved to Wish List' : 'Add to Wish List'}
       </button>
     </div>
   );

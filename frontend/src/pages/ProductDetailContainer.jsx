@@ -24,6 +24,14 @@ const ProductDetailContainer = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [qty, setQty] = useState(1);
+  const [wishlisted, setWishlisted] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('wishlistIds') || '[]');
+      return Array.isArray(saved) && saved.includes(id);
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -68,13 +76,27 @@ const ProductDetailContainer = () => {
   };
 
   const handleAddToWishlist = () => {
-    alert('Product added to Wishlist!');
+    try {
+      const raw = JSON.parse(localStorage.getItem('wishlistIds') || '[]');
+      const list = Array.isArray(raw) ? raw : [];
+      const nextList = list.includes(id)
+        ? list.filter((itemId) => itemId !== id)
+        : [...list, id];
+      localStorage.setItem('wishlistIds', JSON.stringify(nextList));
+      setWishlisted(nextList.includes(id));
+    } catch {
+      setWishlisted((prev) => !prev);
+    }
   };
 
   const handleAskMe = () => {
     if (!productData) return;
     const whatsappMessage = `Hi AutoRelax, I would like to ask about the product: ${productData.title}`;
-    window.open(`https://wa.me/923117229090?text=${encodeURIComponent(whatsappMessage)}`, '_blank');
+    window.open(
+      `https://wa.me/923117229090?text=${encodeURIComponent(whatsappMessage)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
   };
 
   if (loading) return <Loader />;
@@ -113,6 +135,7 @@ const ProductDetailContainer = () => {
             setQty={setQty} 
             inStock={inStock} 
             maxQty={quantity} 
+            wishlisted={wishlisted}
             onAddToCart={handleAddToCart} 
             onAddToWishlist={handleAddToWishlist} 
           />

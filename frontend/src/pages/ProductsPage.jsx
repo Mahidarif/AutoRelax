@@ -289,7 +289,7 @@ const ProductsPage = () => {
 
       <section className="container shop-section">
 
-        <h2 style={{ fontSize: '2.75rem', fontWeight: '900', color: '#0e3d5b', marginBottom: '2rem', textAlign: 'center' }}>
+        <h2 style={{ fontSize: 'clamp(1.75rem, 4vw, 2.75rem)', fontWeight: '900', color: '#0e3d5b', marginBottom: '1.75rem', textAlign: 'center', lineHeight: 1.2 }}>
 
           Our Complete Collection
 

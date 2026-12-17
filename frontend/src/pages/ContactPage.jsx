@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import api from '../utils/api';
+import { getErrorMessage } from '../utils/helpers';
 
 const ContactPage = () => {
   const [formData, setFormData] = useState({
@@ -9,6 +11,15 @@ const ContactPage = () => {
   });
 
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const resetTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    };
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -18,15 +29,23 @@ const ContactPage = () => {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Handle form submission here (send to backend)
-    console.log('Form submitted:', formData);
-    setSubmitted(true);
-    setTimeout(() => {
+    setSubmitting(true);
+    setError('');
+    setSubmitted(false);
+    try {
+      await api.post('/contact', formData);
+      setSubmitted(true);
       setFormData({ name: '', email: '', phone: '', message: '' });
-      setSubmitted(false);
-    }, 3000);
+      resetTimerRef.current = setTimeout(() => {
+        setSubmitted(false);
+      }, 5000);
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -43,6 +62,19 @@ const ContactPage = () => {
               <h2 style={{ fontSize: '1.75rem', fontWeight: '900', color: '#0e3d5b', marginBottom: '1.5rem' }}>
                 Send us a Message
               </h2>
+
+              {error && (
+                <div style={{
+                  background: '#fef2f2',
+                  color: '#dc2626',
+                  padding: '1rem',
+                  borderRadius: '16px',
+                  marginBottom: '1.5rem',
+                  border: '1px solid #fecaca'
+                }}>
+                  {error}
+                </div>
+              )}
 
               {submitted && (
                 <div style={{
@@ -145,9 +177,10 @@ const ContactPage = () => {
                 <button
                   type="submit"
                   className="btn btn-primary"
+                  disabled={submitting}
                   style={{ width: '100%' }}
                 >
-                  Send Message
+                  {submitting ? 'Sending...' : 'Send Message'}
                 </button>
               </form>
             </div>

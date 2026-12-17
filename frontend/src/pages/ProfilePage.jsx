@@ -10,6 +10,7 @@ const ProfilePage = () => {
   const { user, updateProfile } = useAuth();
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
+  const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -36,9 +37,17 @@ const ProfilePage = () => {
     setError('');
     try {
       const payload = { name, email };
-      if (password) payload.password = password;
+      if (password) {
+        if (!currentPassword) {
+          setError('Please enter your current password to set a new password.');
+          return;
+        }
+        payload.currentPassword = currentPassword;
+        payload.password = password;
+      }
       await updateProfile(payload);
       setMessage('Profile updated successfully');
+      setCurrentPassword('');
       setPassword('');
     } catch (err) {
       setError(getErrorMessage(err));
@@ -75,8 +84,21 @@ const ProfilePage = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Leave blank to keep current"
+              minLength={6}
             />
           </label>
+          {password && (
+            <label>
+              Current Password (required to confirm password change)
+              <input
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Enter your current password"
+                required
+              />
+            </label>
+          )}
           <button type="submit" className="btn btn-primary">
             Update
           </button>

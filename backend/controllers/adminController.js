@@ -2,6 +2,10 @@ import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import User from '../models/User.js';
 import ReturnDamage from '../models/ReturnDamage.js';
+import generateToken from '../utils/generateToken.js';
+
+const escapeRegex = (value) =>
+  String(value).slice(0, 100).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // GET /api/admin/stats — Dashboard summary cards
 export const getDashboardStats = async (req, res, next) => {
@@ -63,8 +67,9 @@ export const getDashboardStats = async (req, res, next) => {
 // GET /api/admin/inventory — Inventory table data
 export const getInventory = async (req, res, next) => {
   try {
-    const keyword = req.query.keyword
-      ? { name: { $regex: req.query.keyword, $options: 'i' } }
+    const rawKeyword = typeof req.query.keyword === 'string' ? req.query.keyword.trim() : '';
+    const keyword = rawKeyword
+      ? { name: { $regex: escapeRegex(rawKeyword), $options: 'i' } }
       : {};
     const products = await Product.find(keyword).sort({ updatedAt: -1 });
 
@@ -100,9 +105,22 @@ export const getInventory = async (req, res, next) => {
 export const getReports = async (req, res, next) => {
   try {
     const orders = await Order.find({}).sort({ createdAt: 1 });
-    const products = await Product.find({});
+    const products = await Product.find({}).select('_id purchasePrice');
     const returnDamages = await ReturnDamage.find({});
-    
+
+    const yearSet = new Set([new Date().getFullYear()]);
+    orders.forEach((o) => yearSet.add(new Date(o.createdAt).getFullYear()));
+    returnDamages.forEach((r) => yearSet.add(new Date(r.createdAt).getFullYear()));
+    const availableYears = Array.from(yearSet).sort((a, b) => b - a);
+
+    const requestedYear = parseInt(req.query.year, 10);
+    const selectedYear = Number.isInteger(requestedYear) ? requestedYear : availableYears[0];
+
+    const yearOrders = orders.filter((o) => new Date(o.createdAt).getFullYear() === selectedYear);
+    const yearReturnDamages = returnDamages.filter(
+      (r) => new Date(r.createdAt).getFullYear() === selectedYear
+    );
+
     // Map of product ID -> purchasePrice
     const costMap = {};
     products.forEach(p => {
@@ -111,11 +129,11 @@ export const getReports = async (req, res, next) => {
 
     const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
-    // Monthly revenue breakdown
+    // Monthly revenue breakdown scoped to selectedYear (prevents multi-year mixing)
     const monthlyData = months.map((m, i) => {
-      const monthOrders = orders.filter(o => new Date(o.createdAt).getMonth() === i);
+      const monthOrders = yearOrders.filter(o => new Date(o.createdAt).getMonth() === i);
       const revenue = monthOrders.reduce((s, o) => s + o.totalPrice, 0);
-      const monthReturnsDamages = returnDamages.filter(r => new Date(r.createdAt).getMonth() === i);
+      const monthReturnsDamages = yearReturnDamages.filter(r => new Date(r.createdAt).getMonth() === i);
       const monthRDLoss = monthReturnsDamages.reduce((s, r) => s + (r.totalLoss || 0), 0);
       const expenses = monthOrders.reduce((s, o) => s + o.shippingPrice, 0) + monthRDLoss;
       
@@ -131,22 +149,22 @@ export const getReports = async (req, res, next) => {
       return { month: m, revenue, expenses, profit, loss: profit < 0 ? Math.abs(profit) : 0 };
     });
 
-    const totalRevenue = orders.reduce((s, o) => s + o.totalPrice, 0);
-    const totalExpenses = orders.reduce((s, o) => s + o.shippingPrice, 0);
+    const totalRevenue = yearOrders.reduce((s, o) => s + o.totalPrice, 0);
+    const totalExpenses = yearOrders.reduce((s, o) => s + o.shippingPrice, 0);
     
     let totalItemsCost = 0;
-    orders.forEach(o => {
+    yearOrders.forEach(o => {
       o.orderItems.forEach(item => {
         const costPrice = costMap[item.product?.toString()] || 0;
         totalItemsCost += costPrice * item.qty;
       });
     });
 
-    const totalReturnLoss = returnDamages.reduce((s, r) => s + (r.totalLoss || 0), 0);
+    const totalReturnLoss = yearReturnDamages.reduce((s, r) => s + (r.totalLoss || 0), 0);
     const totalProfit = totalRevenue - totalExpenses - totalItemsCost - totalReturnLoss;
 
     // Recent expenses list
-    const orderExpenses = orders.slice(-10).map(o => ({
+    const orderExpenses = yearOrders.slice(-10).map(o => ({
       _id: o._id,
       description: `Order #${o._id.toString().slice(-6)}`,
       amount: o.shippingPrice,
@@ -154,7 +172,7 @@ export const getReports = async (req, res, next) => {
       date: o.createdAt,
     }));
 
-    const rdExpenses = returnDamages.slice(-10).map(r => ({
+    const rdExpenses = yearReturnDamages.slice(-10).map(r => ({
       _id: r._id,
       description: `${r.type} (${r.productName}) - ${r.condition}`,
       amount: r.totalLoss,
@@ -167,6 +185,8 @@ export const getReports = async (req, res, next) => {
       .slice(0, 10);
 
     res.json({
+      selectedYear,
+      availableYears,
       monthlyData,
       totalRevenue,
       totalExpenses,
@@ -182,10 +202,15 @@ export const getReports = async (req, res, next) => {
 // GET /api/admin/returns-damages — List return and damage records with summary
 export const getReturnDamages = async (req, res, next) => {
   try {
-    const keyword = req.query.keyword
-      ? { productName: { $regex: req.query.keyword, $options: 'i' } }
+    const rawKeyword = typeof req.query.keyword === 'string' ? req.query.keyword.trim() : '';
+    const keyword = rawKeyword
+      ? { productName: { $regex: escapeRegex(rawKeyword), $options: 'i' } }
       : {};
-    const filterType = req.query.type ? { type: req.query.type } : {};
+    const allowedTypes = ['Returned', 'Damaged'];
+    const filterType =
+      typeof req.query.type === 'string' && allowedTypes.includes(req.query.type)
+        ? { type: req.query.type }
+        : {};
     const query = { ...keyword, ...filterType };
 
     const records = await ReturnDamage.find(query).sort({ createdAt: -1 });
@@ -311,6 +336,59 @@ export const deleteReturnDamage = async (req, res, next) => {
 
     await record.deleteOne();
     res.json({ message: 'Record removed and inventory restored' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PUT /api/admin/change-password — Update logged-in admin password
+export const changeAdminPassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword, confirmPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      res.status(400);
+      throw new Error('Current password and new password are required');
+    }
+
+    if (newPassword.length < 6) {
+      res.status(400);
+      throw new Error('New password must be at least 6 characters long');
+    }
+
+    if (confirmPassword !== undefined && newPassword !== confirmPassword) {
+      res.status(400);
+      throw new Error('New password and confirmation do not match');
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      res.status(404);
+      throw new Error('Admin account not found');
+    }
+
+    const isMatch = await user.matchPassword(currentPassword);
+    if (!isMatch) {
+      res.status(400);
+      throw new Error('Current password is incorrect');
+    }
+
+    if (currentPassword === newPassword) {
+      res.status(400);
+      throw new Error('New password must be different from your current password');
+    }
+
+    user.password = newPassword;
+    const updatedUser = await user.save();
+
+    res.json({
+      message: 'Password updated successfully',
+      _id: updatedUser._id,
+      name: updatedUser.name,
+      email: updatedUser.email,
+      isAdmin: updatedUser.isAdmin,
+      token: generateToken(updatedUser._id, '8h'),
+    });
   } catch (err) {
     next(err);
   }

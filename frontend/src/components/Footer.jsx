@@ -123,6 +123,10 @@ const Footer = () => (
         <img
           src={MyLogo}
           alt="AutoRelax Logo"
+          width="160"
+          height="70"
+          loading="lazy"
+          decoding="async"
           style={{ height: '70px', marginBottom: '1.25rem', width: '160px', objectFit: 'contain' }}
         />
         <p className="footer-description">

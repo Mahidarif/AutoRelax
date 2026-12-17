@@ -20,7 +20,8 @@ const orderSchema = new mongoose.Schema(
       postalCode: { type: String, required: true },
       country: { type: String, required: true },
     },
-    paymentMethod: { type: String, required: true, default: 'Card Payment' },
+    paymentMethod: { type: String, required: true, default: 'Cash on Delivery' },
+    guestAccessToken: { type: String, select: false },
     paymentResult: {
       id: String,
       status: String,
@@ -39,6 +40,10 @@ const orderSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+orderSchema.index({ user: 1, createdAt: -1 });
+orderSchema.index({ createdAt: -1 });
+orderSchema.index({ isPaid: 1 });
 
 const Order = mongoose.model('Order', orderSchema);
 export default Order;

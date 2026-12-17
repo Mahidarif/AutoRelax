@@ -140,8 +140,8 @@ const AdminReportsPage = () => {
           )}
 
           {active === 'Invoice' && (
-            <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: '1.5rem', alignItems: 'start' }}>
-              <div className="admin-chart-card">
+            <div className="admin-invoice-layout" style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: '1.5rem', alignItems: 'start' }}>
+              <div className="admin-chart-card admin-invoice-controls">
                 <div className="admin-chart-title">Select Order</div>
                 <div className="admin-modal-field" style={{ marginBottom: '1.25rem' }}>
                   <label>Order Reference</label>
@@ -174,11 +174,11 @@ const AdminReportsPage = () => {
               </div>
 
               {selectedOrder ? (
-                <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+                <div className="admin-invoice-sheets" style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
                   {[1, 2].map(sheetNum => (
                     <div 
                       key={sheetNum} 
-                      className="admin-chart-card" 
+                      className="admin-chart-card admin-invoice-sheet" 
                       style={{ 
                         width: '380px', 
                         minHeight: '500px', 
@@ -205,9 +205,14 @@ const AdminReportsPage = () => {
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem', borderBottom: '1px solid #E2E8F0', paddingBottom: '1rem' }}>
                         <div>
                           <div style={{ fontWeight: '700', color: '#0E3D5B', marginBottom: '0.25rem' }}>BILL TO:</div>
+                          {selectedOrder.shippingAddress?.fullName && (
+                            <div style={{ fontWeight: '700', color: '#0E3D5B' }}>{selectedOrder.shippingAddress.fullName}</div>
+                          )}
                           <div style={{ fontWeight: '600' }}>{selectedOrder.shippingAddress?.address || 'N/A'}</div>
                           <div>{selectedOrder.shippingAddress?.city}, {selectedOrder.shippingAddress?.country}</div>
-                          <div style={{ color: '#64748B' }}>{selectedOrder.user?.email || 'Guest Customer'}</div>
+                          <div style={{ color: '#64748B' }}>
+                            {selectedOrder.shippingAddress?.email || selectedOrder.user?.email || 'Guest Customer'}
+                          </div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
                           <div><span style={{ fontWeight: '700', color: '#0E3D5B' }}>INVOICE #:</span> {selectedOrder._id.slice(-8)}</div>

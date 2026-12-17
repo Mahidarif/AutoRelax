@@ -73,6 +73,9 @@ const returnDamageSchema = new mongoose.Schema(
   }
 );
 
+returnDamageSchema.index({ createdAt: -1, type: 1 });
+returnDamageSchema.index({ product: 1 });
+
 const ReturnDamage = mongoose.model('ReturnDamage', returnDamageSchema);
 
 export default ReturnDamage;

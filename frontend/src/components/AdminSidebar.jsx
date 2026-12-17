@@ -41,6 +41,7 @@ const AdminSidebar = ({ isOpen, onClose }) => {
             <NavLink
               key={link.to}
               to={link.to}
+              onClick={onClose}
               className={({ isActive }) => `admin-sidebar-link${isActive ? ' active' : ''}`}
             >
               {link.icon}
@@ -52,6 +53,17 @@ const AdminSidebar = ({ isOpen, onClose }) => {
 
       <div className="admin-sidebar-section" style={{ marginTop: 'auto' }}>
         <div className="admin-sidebar-section-title">Account</div>
+        <NavLink
+          to="/admin/change-password"
+          onClick={onClose}
+          className={({ isActive }) => `admin-sidebar-link${isActive ? ' active' : ''}`}
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+            <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+          </svg>
+          Change Password
+        </NavLink>
         <div className="admin-sidebar-link" onClick={handleLogout}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
           Logout

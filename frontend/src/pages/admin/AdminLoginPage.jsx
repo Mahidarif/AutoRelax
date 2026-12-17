@@ -8,10 +8,9 @@ const AdminLoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPwd, setShowPwd] = useState(false);
-  const [remember, setRemember] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { login } = useAuth();
+  const { login, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const flashMessage = location.state?.message;
@@ -23,6 +22,7 @@ const AdminLoginPage = () => {
     try {
       const data = await login(email, password);
       if (!data.isAdmin) {
+        logout();
         setError('Access denied. Admin credentials required.');
         setLoading(false);
         return;
@@ -117,14 +117,6 @@ const AdminLoginPage = () => {
                 {showPwd ? '🙈' : '👁'}
               </button>
             </div>
-          </div>
-
-          <div className="admin-login-options">
-            <label>
-              <input type="checkbox" checked={remember} onChange={() => setRemember(!remember)} />
-              Remember me
-            </label>
-            <a href="#">Forgot password?</a>
           </div>
 
           <motion.button

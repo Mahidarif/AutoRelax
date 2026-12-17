@@ -770,3 +770,39 @@
     transition: none;
   }
 }
+
+/* Print Styles — Print only clean invoice sheets */
+@media print {
+  .admin-sidebar,
+  .admin-sidebar-overlay,
+  .admin-header,
+  .admin-report-tabs,
+  .admin-invoice-controls {
+    display: none !important;
+  }
+
+  .admin-layout,
+  .admin-main-wrapper,
+  .admin-content {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .admin-invoice-layout {
+    display: block !important;
+  }
+
+  .admin-invoice-sheets {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 1rem !important;
+    justify-content: center !important;
+  }
+
+  .admin-invoice-sheet {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

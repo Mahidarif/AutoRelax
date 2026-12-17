@@ -1,16 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import api from '../utils/api';
-import ProductCard from '../components/ProductCard';
-import Loader from '../components/Loader';
-import Message from '../components/Message';
-import { getErrorMessage } from '../utils/helpers';
+import { useNavigate } from 'react-router-dom';
 import heroSd from '../assests/images/hero-sd.png';
 import heroSd1 from '../assests/images/hero-sd2.png';
 import backgroundImage from '../assests/images/hero-bg.jpg';
 import aboutUs1 from '../assests/images/aboutUs1.jpg';
 import aboutUs2 from '../assests/images/AboutUs2.jpg';
 import AskMeBanner from '../components/AskMeBanner';
+import HomeVideoShowcase from '../components/HomeVideoShowcase';
 
 const heroSlides = [
   {
@@ -27,14 +23,6 @@ const heroSlides = [
 
 const HomePage = () => {
   const navigate = useNavigate();
-  const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [keyword, setKeyword] = useState('');
-  const [category, setCategory] = useState('');
-  const [page, setPage] = useState(1);
-  const [pages, setPages] = useState(1);
 
   // Slideshow state
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -47,14 +35,6 @@ const HomePage = () => {
     setCurrentSlide(index);
     setTimeout(() => setIsTransitioning(false), 700);
   }, [isTransitioning]);
-
-  const nextSlide = useCallback(() => {
-    goToSlide((currentSlide + 1) % heroSlides.length);
-  }, [currentSlide, goToSlide]);
-
-  const prevSlide = useCallback(() => {
-    goToSlide((currentSlide - 1 + heroSlides.length) % heroSlides.length);
-  }, [currentSlide, goToSlide]);
 
   // Auto-play
   useEffect(() => {
@@ -72,45 +52,6 @@ const HomePage = () => {
     }, 5000);
   }, []);
 
-  useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const { data } = await api.get('/products/categories');
-        setCategories(data);
-      } catch {
-        /* categories are optional */
-      }
-    };
-    fetchCategories();
-  }, []);
-
-  useEffect(() => {
-    const fetchProducts = async () => {
-      setLoading(true);
-      try {
-        const params = new URLSearchParams({ page });
-        if (keyword) params.append('keyword', keyword);
-        if (category) params.append('category', category);
-
-        const { data } = await api.get(`/products?${params}`);
-        setProducts(data.products);
-        setPages(data.pages);
-        setError('');
-      } catch (err) {
-        setError(getErrorMessage(err));
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchProducts();
-  }, [keyword, category, page]);
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    setPage(1);
-  };
-
   return (
     <div className="page">
       <style>
@@ -125,9 +66,9 @@ const HomePage = () => {
             background-image: url('${backgroundImage}');
             background-size: cover;
             background-position: top;
-            background-repeat: center;
+            background-repeat: no-repeat;
             /* Break out of .main padding to be flush with header */
-            margin: -10.3rem -2rem 0 -1rem;
+            margin: -10.3rem -2rem 0 -2rem;
           }
 
           .hero-slides-track {
@@ -165,13 +106,13 @@ const HomePage = () => {
             flex-direction: column;
             justify-content: flex-start;
             align-items: flex-start;
-            padding-left: 0; /* Align perfectly with logo container edge */
+            padding-left: 0;
             padding-top: 19rem;
-            padding-bottom: 4.5rem; /* Space from bottom for button */
+            padding-bottom: 4.5rem;
           }
 
           .hero-slide .hero-content h1 {
-            font-size: clamp(2rem, 3.4vw, 2.75rem);
+            font-size: clamp(1.75rem, 3.4vw, 2.75rem);
             color: #0e3d5b;
             font-weight: 900;
             font-family: 'DM Sans', system-ui, sans-serif;
@@ -186,11 +127,13 @@ const HomePage = () => {
 
           /* Shop Now — anchored to bottom-left */
           .hero-shop-btn {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 48px;
             background: #e8721b;
             color: #fff;
-            
-            font-size: 1.1rem;
+            font-size: 1.05rem;
             font-weight: 700;
             font-family: 'DM Sans', system-ui, sans-serif;
             padding: 0.9rem 2.8rem;
@@ -202,7 +145,7 @@ const HomePage = () => {
             transform: translateY(16px);
             animation: heroSlideUpFadeIn 0.65s ease forwards;
             animation-delay: 0.3s;
-            margin-top: 07rem; /* Push button to the bottom */
+            margin-top: 7rem;
           }
 
           .hero-shop-btn:hover {
@@ -266,34 +209,203 @@ const HomePage = () => {
             }
           }
 
-          /* Dot Indicators */
+          /* Dot Indicators — 44x44px tap targets */
           .hero-dots {
             position: absolute;
-            bottom: 24px;
+            bottom: 12px;
             left: 50%;
             transform: translateX(-50%);
             display: flex;
-            gap: 10px;
+            gap: 4px;
             z-index: 10;
           }
 
           .hero-dot {
+            width: 44px;
+            height: 44px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+          }
+
+          .hero-dot::after {
+            content: '';
             width: 12px;
             height: 12px;
             border-radius: 50%;
-            border: none;
             background: #aab4be;
-            cursor: pointer;
-            transition: background 0.3s ease;
-            padding: 0;
+            transition: background 0.3s ease, transform 0.2s ease;
           }
 
-          .hero-dot.active {
+          .hero-dot.active::after {
             background: #2c4e61;
+            transform: scale(1.15);
           }
 
-          .hero-dot:hover:not(.active) {
+          .hero-dot:hover:not(.active)::after {
             background: #7a9aaa;
+          }
+
+          /* ---- About Us Section ---- */
+          .home-about-section {
+            padding: 5.5rem 0 3.5rem 0;
+            background: #f4f4f4;
+          }
+
+          .home-section-heading {
+            font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+            font-weight: 900;
+            color: #0e3d5b;
+            line-height: 1.2;
+            text-align: center;
+          }
+
+          .home-about-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 2rem;
+            align-items: center;
+            margin-top: 2rem;
+          }
+
+          .home-about-img {
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+            border-radius: 16px;
+          }
+
+          .home-about-copy {
+            text-align: center;
+            padding: 0.5rem;
+          }
+
+          .home-about-kicker {
+            font-size: clamp(1.45rem, 2.5vw, 2rem);
+            font-weight: 900;
+            color: #e8721b;
+            margin-bottom: 1rem;
+          }
+
+          .home-about-divider {
+            width: 60px;
+            height: 2px;
+            background: #0e3d5b;
+            margin: 1rem auto;
+            border-style: dotted;
+            border-width: 2px;
+          }
+
+          .home-about-tagline {
+            font-size: clamp(1.3rem, 2.2vw, 1.8rem);
+            font-weight: 700;
+            color: #0e3d5b;
+            line-height: 1.4;
+          }
+
+          /* ---- Our Products Section ---- */
+          .home-products-section {
+            padding: 4rem 0;
+            background: #fff;
+            position: relative;
+          }
+
+          .home-products-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2.5rem;
+          }
+
+          .home-products-header .home-section-heading {
+            margin: 0 auto;
+          }
+
+          .home-products-arrow-btn {
+            width: 48px;
+            height: 48px;
+            min-width: 48px;
+            min-height: 48px;
+            border-radius: 50%;
+            border: none;
+            background: #0e3d5b;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.2s ease;
+          }
+
+          .home-products-arrow-btn:hover {
+            background: #e8721b;
+            transform: translateX(2px);
+          }
+
+          .home-products-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 2rem;
+            position: relative;
+            padding: 1rem 0;
+          }
+
+          .home-category-card {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            position: relative;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+          }
+
+          .home-category-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 10px 25px rgba(14, 61, 91, 0.18);
+          }
+
+          .home-category-media {
+            position: relative;
+            height: 210px;
+          }
+
+          .home-category-media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+          }
+
+          .home-category-badge {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 50px;
+            height: 50px;
+            background: #0e3d5b;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          }
+
+          .home-category-body {
+            padding: 1.5rem 1.25rem;
+            text-align: center;
+          }
+
+          .home-category-body h3 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #0e3d5b;
+            line-height: 1.35;
+            margin: 0;
           }
 
           /* Responsive — Tablet */
@@ -305,6 +417,10 @@ const HomePage = () => {
               width: 96%;
               padding: 0 1rem;
             }
+            .home-products-grid {
+              grid-template-columns: repeat(2, minmax(0, 1fr));
+              gap: 1.5rem;
+            }
           }
 
           /* Responsive — Mobile */
@@ -312,71 +428,85 @@ const HomePage = () => {
             .hero-slideshow {
               min-height: auto;
               height: auto;
-              margin: -1.3rem -1rem 0 -1rem;
+              margin: -1rem -1rem 0 -1rem;
+              padding-bottom: 3rem;
             }
             .hero-slides-track {
               min-height: auto;
             }
             .hero-slide {
               height: auto;
-              padding: 2.5rem 0;
+              padding: 2rem 0 1rem;
             }
             .hero-slide .hero-container {
               flex-direction: column-reverse;
               padding: 0 1.25rem;
-              gap: 1.5rem;
+              gap: 1.25rem;
               width: 100%;
             }
             .hero-slide .hero-content {
               flex: unset;
               max-width: 100%;
               text-align: center;
-              padding: 0 0.5rem 1.5rem;
+              padding: 0 0.25rem 0.5rem;
               height: auto;
               align-items: center;
             }
             .hero-slide .hero-content h1 {
-              font-size: 1.75rem;
+              font-size: clamp(1.55rem, 6vw, 1.95rem);
               text-align: center;
+              max-width: 100%;
             }
             .hero-shop-btn {
-              margin: 1.5rem auto 0;
-              padding: 0.8rem 2.2rem;
+              margin: 1.25rem auto 0;
+              padding: 0.85rem 2.25rem;
+              width: min(260px, 100%);
             }
             .hero-slide .hero-image {
               flex: unset;
               max-width: 100%;
               width: 100%;
-              height: 260px;
+              height: 240px;
+              padding-top: 0;
               justify-content: center;
+              align-items: center;
               overflow: hidden;
             }
-            .hero-slide .hero-image img {
+            .hero-slide .hero-image.slide-0 img,
+            .hero-slide .hero-image.slide-1 img {
               max-width: 100%;
               width: 100%;
               height: 100%;
+              transform: none;
+              animation: heroMobileFadeIn 0.5s ease forwards;
+            }
+            @keyframes heroMobileFadeIn {
+              to {
+                opacity: 1;
+                transform: none;
+              }
             }
             .hero-dots {
-              bottom: 10px;
+              bottom: 6px;
             }
-          }
-
-          @media (max-width: 768px) {
-            [style*="gridTemplateColumns: '1fr 1fr 1fr'"] {
-              grid-template-columns: 1fr !important;
+            .home-about-section {
+              padding: 3.25rem 0 2.5rem;
             }
-            [style*="gridTemplateColumns: '1fr 1fr'"] {
-              grid-template-columns: 1fr !important;
+            .home-about-grid {
+              grid-template-columns: 1fr;
+              gap: 1.5rem;
             }
-          }
-
-          .home-category-card {
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-            cursor: pointer;
-          }
-          .home-category-card:hover {
-            transform: translateY(-6px);
-            box-shadow: 0 10px 25px rgba(14, 61, 91, 0.18) !important;
+            .home-products-section {
+              padding: 3rem 0;
+            }
+            .home-products-header {
+              margin-bottom: 1.5rem;
+            }
+            .home-products-grid {
+              grid-template-columns: 1fr;
+              gap: 1.25rem;
+              padding: 0;
+            }
           }
         `}
       </style>
@@ -395,6 +525,7 @@ const HomePage = () => {
                     <>
                       <h1 key={`h-${currentSlide}`}>{slide.heading}</h1>
                       <button
+                        type="button"
                         className="hero-shop-btn"
                         onClick={() => navigate('/products')}
                       >
@@ -404,7 +535,13 @@ const HomePage = () => {
                   )}
                 </div>
                 <div className={`hero-image slide-${index}`}>
-                  <img src={slide.image} alt={slide.alt} />
+                  <img
+                    src={slide.image}
+                    alt={slide.alt}
+                    fetchPriority={index === 0 ? 'high' : 'low'}
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                  />
                 </div>
               </div>
             </div>
@@ -416,6 +553,7 @@ const HomePage = () => {
           {heroSlides.map((_, index) => (
             <button
               key={index}
+              type="button"
               className={`hero-dot ${index === currentSlide ? 'active' : ''}`}
               onClick={() => { goToSlide(index); resetTimer(); }}
               aria-label={`Go to slide ${index + 1}`}
@@ -424,203 +562,133 @@ const HomePage = () => {
         </div>
       </section>
 
-
-
       {/* About Us Section */}
-      < section style={{ padding: '6rem 0 3.5rem 0', background: '#f4f4f4' }}>
+      <section className="home-about-section">
         <div className="container">
-          <h2 style={{ fontSize: '2.75rem', fontWeight: '900', color: '#0e3d5b', marginBottom: '2rem', textAlign: 'center' }}>
-            About Us
-          </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '2rem', alignItems: 'center' }}>
+          <h2 className="home-section-heading">About Us</h2>
+          <div className="home-about-grid">
             <div>
-              <img src={aboutUs1} alt="Spray Bottle" style={{ width: '100%', borderRadius: '16px' }} />
+              <img
+                src={aboutUs1}
+                alt="Car Cleaning Spray Bottle"
+                className="home-about-img"
+                loading="lazy"
+                decoding="async"
+              />
             </div>
-            <div style={{ textAlign: 'center' }}>
-              <h3 style={{ fontSize: '2rem', fontWeight: '900', color: '#e8721b', marginBottom: '1rem' }}>
-                What We Are?
-              </h3>
-              <div style={{ width: '60px', height: '2px', background: '#0e3d5b', margin: '1rem auto', borderStyle: 'dotted', borderWidth: '2px' }}></div>
-              <h2 style={{ fontSize: '1.8rem', fontWeight: '700', color: '#0e3d5b', lineHeight: '1.4' }}>
+            <div className="home-about-copy">
+              <h3 className="home-about-kicker">What We Are?</h3>
+              <div className="home-about-divider" />
+              <h2 className="home-about-tagline">
                 Precision Lubrication<br />for Every Mile
               </h2>
             </div>
             <div>
-              <img src={aboutUs2} alt="Car Parts" style={{ width: '100%', borderRadius: '16px' }} />
+              <img
+                src={aboutUs2}
+                alt="Automotive Engine Parts"
+                className="home-about-img"
+                loading="lazy"
+                decoding="async"
+              />
             </div>
           </div>
         </div>
-      </section >
+      </section>
+
+      {/* Video Showcase Section */}
+      <HomeVideoShowcase />
 
       {/* Products Section */}
-      < section style={{ padding: '4rem 0', background: '#fff', position: 'relative' }}>
+      <section className="home-products-section">
         <div className="container">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3rem' }}>
-            <h2 style={{ fontSize: '2.75rem', fontWeight: '900', color: '#0e3d5b', margin: 'auto' }}>
-              Our Products
-            </h2>
-            <div 
+          <div className="home-products-header">
+            <h2 className="home-section-heading">Our Products</h2>
+            <button
+              type="button"
+              className="home-products-arrow-btn"
               onClick={() => navigate('/products')}
-              style={{
-                width: '50px',
-                height: '50px',
-                borderRadius: '50%',
-                background: '#0e3d5b',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer'
-              }}
+              aria-label="Browse all products"
             >
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M5 12h14M12 5l7 7-7 7" />
               </svg>
-            </div>
+            </button>
           </div>
 
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(3, 1fr)',
-            gap: '2rem',
-            position: 'relative',
-            padding: '2rem'
-          }}>
-
+          <div className="home-products-grid">
             {/* Product Card 1 - Engine Oil */}
-            <div 
+            <div
               className="home-category-card"
               onClick={() => navigate(`/products?category=${encodeURIComponent('Oil & Additives')}`)}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(`/products?category=${encodeURIComponent('Oil & Additives')}`); }}
-              style={{
-                background: '#fff',
-                borderRadius: '16px',
-                boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-                overflow: 'hidden',
-                position: 'relative'
-              }}
             >
-              <div style={{ position: 'relative', height: '200px' }}>
-                <img src={aboutUs2} alt="Engine Oil" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                <div style={{
-                  position: 'absolute',
-                  bottom: '10px',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  width: '50px',
-                  height: '50px',
-                  background: '#0e3d5b',
-                  borderRadius: '8px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}>
+              <div className="home-category-media">
+                <img src={aboutUs2} alt="Engine Oil" loading="lazy" decoding="async" />
+                <div className="home-category-badge">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
                     <circle cx="12" cy="12" r="3" />
                     <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
                   </svg>
                 </div>
               </div>
-              <div style={{ padding: '1.5rem', textAlign: 'center' }}>
-                <h3 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#0e3d5b', margin: 0 }}>
-                  Engine oil of various grades
-                </h3>
+              <div className="home-category-body">
+                <h3>Engine oil of various grades</h3>
               </div>
             </div>
 
             {/* Product Card 2 - Car Shampoo */}
-            <div 
+            <div
               className="home-category-card"
               onClick={() => navigate(`/products?category=${encodeURIComponent('Car Shampoo and Cleaning items')}`)}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(`/products?category=${encodeURIComponent('Car Shampoo and Cleaning items')}`); }}
-              style={{
-                background: '#fff',
-                borderRadius: '16px',
-                boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-                overflow: 'hidden',
-                position: 'relative'
-              }}
             >
-              <div style={{ position: 'relative', height: '200px' }}>
-                <img src={aboutUs1} alt="Car Shampoo" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                <div style={{
-                  position: 'absolute',
-                  bottom: '10px',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  width: '50px',
-                  height: '50px',
-                  background: '#0e3d5b',
-                  borderRadius: '8px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}>
+              <div className="home-category-media">
+                <img src={aboutUs1} alt="Car Shampoo" loading="lazy" decoding="async" />
+                <div className="home-category-badge">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
                     <circle cx="12" cy="12" r="8" />
                     <circle cx="12" cy="12" r="3" />
                   </svg>
                 </div>
               </div>
-              <div style={{ padding: '1.5rem', textAlign: 'center' }}>
-                <h3 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#0e3d5b', margin: 0 }}>
-                  Car Shampoo and Cleaning items
-                </h3>
+              <div className="home-category-body">
+                <h3>Car Shampoo and Cleaning items</h3>
               </div>
             </div>
 
             {/* Product Card 3 - Car Maintenance */}
-            <div 
+            <div
               className="home-category-card"
               onClick={() => navigate(`/products?category=${encodeURIComponent('Car Maintenance Items')}`)}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate(`/products?category=${encodeURIComponent('Car Maintenance Items')}`); }}
-              style={{
-                background: '#fff',
-                borderRadius: '16px',
-                boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-                overflow: 'hidden',
-                position: 'relative'
-              }}
             >
-              <div style={{ position: 'relative', height: '200px' }}>
-                <img src={heroSd} alt="Car Maintenance" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                <div style={{
-                  position: 'absolute',
-                  bottom: '10px',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  width: '50px',
-                  height: '50px',
-                  background: '#0e3d5b',
-                  borderRadius: '8px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}>
+              <div className="home-category-media">
+                <img src={heroSd} alt="Car Maintenance" loading="lazy" decoding="async" />
+                <div className="home-category-badge">
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
                     <circle cx="12" cy="12" r="8" />
                     <path d="M12 6v6l4 2" />
                   </svg>
                 </div>
               </div>
-              <div style={{ padding: '1.5rem', textAlign: 'center' }}>
-                <h3 style={{ fontSize: '1.25rem', fontWeight: '700', color: '#0e3d5b', margin: 0 }}>
-                  Car Maintenance Items
-                </h3>
+              <div className="home-category-body">
+                <h3>Car Maintenance Items</h3>
               </div>
             </div>
           </div>
         </div>
-      </section >
+      </section>
 
       {/* Ask Me Section */}
       <AskMeBanner className="ask-me-banner" onClick={() => navigate('/contact')} />
-    </div >
+    </div>
   );
 };
 

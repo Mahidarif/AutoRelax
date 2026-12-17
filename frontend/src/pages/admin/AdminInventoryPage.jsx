@@ -33,16 +33,31 @@ const AdminInventoryPage = () => {
   const [customCategory, setCustomCategory] = useState('');
   const [showCustomCat, setShowCustomCat] = useState(false);
 
-  const fetchInventory = async () => {
+  const fetchInventory = async (query = search, signal) => {
     try {
-      const { data } = await api.get(`/admin/inventory?keyword=${search}`);
+      const { data } = await api.get('/admin/inventory', {
+        params: query ? { keyword: query } : {},
+        signal,
+      });
       setItems(data.items);
       setSummary(data);
-    } catch (e) { console.error(e); }
+    } catch (e) {
+      if (e.name !== 'CanceledError' && e.code !== 'ERR_CANCELED') {
+        setModalError(e.response?.data?.message || 'Failed to load inventory');
+      }
+    }
   };
 
   useEffect(() => {
-    fetchInventory();
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      fetchInventory(search, controller.signal);
+    }, 250);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [search]);
 
   // Fetch unique categories from DB on mount
@@ -86,14 +101,25 @@ const AdminInventoryPage = () => {
   };
 
   const handleImageChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setForm(prev => ({ ...prev, image: reader.result }));
-      };
-      reader.readAsDataURL(file);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      setModalError('Only JPEG, PNG, and WebP images are allowed.');
+      e.target.value = '';
+      return;
     }
+    if (file.size > 2 * 1024 * 1024) {
+      setModalError('Image must be 2 MB or smaller.');
+      e.target.value = '';
+      return;
+    }
+    setModalError('');
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setForm(prev => ({ ...prev, image: reader.result }));
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleSave = async (e) => {

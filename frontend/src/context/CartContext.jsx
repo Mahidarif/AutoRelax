@@ -26,11 +26,20 @@ const cartReducer = (state, action) => {
   }
 };
 
+const readStoredCart = () => {
+  try {
+    const raw = localStorage.getItem('cartItems');
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    localStorage.removeItem('cartItems');
+    return [];
+  }
+};
+
 export const CartProvider = ({ children }) => {
-  const [cartItems, dispatch] = useReducer(
-    cartReducer,
-    localStorage.getItem('cartItems') ? JSON.parse(localStorage.getItem('cartItems')) : []
-  );
+  const [cartItems, dispatch] = useReducer(cartReducer, undefined, readStoredCart);
 
   useEffect(() => {
     localStorage.setItem('cartItems', JSON.stringify(cartItems));

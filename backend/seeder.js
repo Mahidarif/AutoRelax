@@ -202,30 +202,37 @@ const products = [
 
 const seedDatabase = async () => {
   try {
+    if (process.env.NODE_ENV === 'production' && !process.argv.includes('--force')) {
+      console.error('Refusing to run destructive seed in production without --force flag.');
+      process.exit(1);
+    }
+
     await connectDB();
 
     await Order.deleteMany();
     await Product.deleteMany();
     await User.deleteMany();
 
-    const adminUser = await User.create({
+    const adminEmail = process.env.SEED_ADMIN_EMAIL || 'admin@shop.com';
+    const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'admin123';
+
+    await User.create({
       name: 'Admin User',
-      email: 'admin@shop.com',
-      password: 'admin123',
+      email: adminEmail,
+      password: adminPassword,
       isAdmin: true,
     });
 
     await User.create({
       name: 'John Doe',
       email: 'john@example.com',
-      password: 'password123',
+      password: process.env.SEED_USER_PASSWORD || 'password123',
     });
 
     await Product.insertMany(products);
 
     console.log('Database seeded successfully!');
-    console.log('Admin login: admin@shop.com / admin123');
-    console.log('User login: john@example.com / password123');
+    console.log(`Admin account created: ${adminEmail}`);
     process.exit(0);
   } catch (error) {
     console.error(`Seed error: ${error.message}`);
