@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: mern-ecommerce-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        sync: false
+      - key: JAZZCASH_MERCHANT_ID
+        sync: false
+      - key: JAZZCASH_PASSWORD
+        sync: false
+      - key: JAZZCASH_SALT
+        sync: false
+      - key: JAZZCASH_RETURN_URL
+        sync: false
+      - key: JAZZCASH_POST_URL
+        value: https://sandbox.jazzcash.com.pk/CustomerPortal/transactionmanagement/merchantcardpayment

@@ -153,7 +153,10 @@ export const initiateJazzCashPayment = async (req, res, next) => {
 
 export const handleJazzCashCallback = async (req, res, next) => {
   try {
-    const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5173').split(',')[0].trim();
+    const clientUrl = (process.env.CLIENT_URL || 'http://localhost:5173')
+      .split(',')[0]
+      .trim()
+      .replace(/\/+$/, '');
     const config = requireJazzCashConfig();
     if (!config) {
       return res.redirect(`${clientUrl}/checkout?payment=failed&message=Gateway%20Not%20Configured`);

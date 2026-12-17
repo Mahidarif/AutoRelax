@@ -11,6 +11,7 @@ import orderRoutes from './routes/orderRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import paymentRoutes from './routes/paymentRoutes.js';
 import contactRoutes from './routes/contactRoutes.js';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -35,7 +36,7 @@ app.use(
 // Multi-origin CORS (comma-separated CLIENT_URL)
 const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
-  .map((o) => o.trim())
+  .map((o) => o.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
 app.use(
@@ -106,13 +107,19 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/contact', contactRoutes);
 
-// Serve frontend files in production (non-serverless host like Render)
-if (process.env.NODE_ENV === 'production' && !process.env.VERCEL) {
-  const frontendPath = path.join(__dirname, '../frontend/dist');
+// Serve frontend files only when a local frontend build exists (monolith mode)
+const frontendPath = path.join(__dirname, '../frontend/dist');
+const frontendIndexPath = path.join(frontendPath, 'index.html');
+
+if (process.env.NODE_ENV === 'production' && !process.env.VERCEL && fs.existsSync(frontendIndexPath)) {
   app.use(express.static(frontendPath));
 
   app.get(/(.*)/, (req, res) => {
-    res.sendFile(path.join(frontendPath, 'index.html'));
+    res.sendFile(frontendIndexPath);
+  });
+} else {
+  app.get('/', (req, res) => {
+    res.json({ status: 'ok', message: 'MERN E-Commerce API is running' });
   });
 }
 
