@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
+import { sendOrderConfirmationWhatsApp } from '../utils/whatsappService.js';
 
 const MAX_ITEM_QTY = 100;
 
@@ -10,6 +11,10 @@ export const addOrderItems = async (req, res, next) => {
 
     if (!Array.isArray(orderItems) || orderItems.length === 0) {
       return res.status(400).json({ message: 'No order items' });
+    }
+
+    if (!shippingAddress?.phone || !String(shippingAddress.phone).trim()) {
+      return res.status(400).json({ message: 'WhatsApp / phone number is required' });
     }
 
     // 1. Validate quantities and fetch authoritative prices from MongoDB
@@ -82,10 +87,13 @@ export const addOrderItems = async (req, res, next) => {
       throw createErr;
     }
 
+    const whatsappResult = await sendOrderConfirmationWhatsApp(createdOrder);
+
     const responseOrder = createdOrder.toObject();
     if (guestAccessToken) {
       responseOrder.guestAccessToken = guestAccessToken;
     }
+    responseOrder.whatsappSent = whatsappResult.sent;
 
     res.status(201).json(responseOrder);
   } catch (err) {

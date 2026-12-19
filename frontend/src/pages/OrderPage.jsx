@@ -49,12 +49,29 @@ const OrderPage = () => {
     <div className="page container order-page">
       <h1>Order Confirmation</h1>
       
-      {paymentStatus === 'success' ? (
-        <Message variant="success">Payment succeeded! Thank you for your purchase.</Message>
-      ) : paymentStatus === 'failed' ? (
+      {paymentStatus === 'failed' ? (
         <Message variant="error">Payment failed: {paymentMessage || 'Transaction was declined.'}</Message>
       ) : (
-        <Message variant="success">Thank you! Your order has been placed.</Message>
+        <div className="order-success-banner" role="status">
+          <div className="order-success-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </div>
+          <div className="order-success-content">
+            <h2>Order Placed Successfully</h2>
+            <p>
+              {paymentStatus === 'success'
+                ? 'Payment succeeded! Thank you for your purchase.'
+                : 'Thank you! Your order has been received and is being processed.'}
+            </p>
+            {order.shippingAddress?.phone && (
+              <p className="order-success-whatsapp">
+                A WhatsApp confirmation message has been sent to <strong>{order.shippingAddress.phone}</strong>.
+              </p>
+            )}
+          </div>
+        </div>
       )}
 
       <div className="order-detail">
@@ -85,6 +102,9 @@ const OrderPage = () => {
           <h3>Shipping & Customer Details</h3>
           <p><strong>Name:</strong> {order.shippingAddress.fullName}</p>
           <p><strong>Email:</strong> {order.shippingAddress.email}</p>
+          {order.shippingAddress.phone && (
+            <p><strong>WhatsApp / Phone:</strong> {order.shippingAddress.phone}</p>
+          )}
           <p><strong>Address:</strong> {order.shippingAddress.address}, {order.shippingAddress.city}, {order.shippingAddress.postalCode}, {order.shippingAddress.country}</p>
         </section>
 

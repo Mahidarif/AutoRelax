@@ -3,6 +3,7 @@ import { validationResult } from 'express-validator';
 import Order from '../models/Order.js';
 import Product from '../models/Product.js';
 import PendingPayment from '../models/PendingPayment.js';
+import { sendOrderConfirmationWhatsApp } from '../utils/whatsappService.js';
 
 const MAX_ITEM_QTY = 100;
 
@@ -218,6 +219,7 @@ export const handleJazzCashCallback = async (req, res, next) => {
 
       await order.save();
       await PendingPayment.deleteOne({ _id: pending._id });
+      await sendOrderConfirmationWhatsApp(order);
 
       const tokenQuery = guestAccessToken ? `&token=${encodeURIComponent(guestAccessToken)}` : '';
       return res.redirect(`${clientUrl}/order/${order._id}?payment=success${tokenQuery}`);

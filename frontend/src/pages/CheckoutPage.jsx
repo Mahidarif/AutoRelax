@@ -16,6 +16,7 @@ const CheckoutPage = () => {
   const [shippingAddress, setShippingAddress] = useState({
     fullName: '',
     email: '',
+    phone: '',
     address: '',
     city: '',
     postalCode: '',
@@ -145,6 +146,16 @@ const CheckoutPage = () => {
               type="email"
               value={shippingAddress.email}
               onChange={(e) => setShippingAddress({ ...shippingAddress, email: e.target.value })}
+            />
+          </label>
+          <label>
+            WhatsApp / Phone Number
+            <input
+              required
+              type="tel"
+              placeholder="e.g. 03001234567 or +923001234567"
+              value={shippingAddress.phone}
+              onChange={(e) => setShippingAddress({ ...shippingAddress, phone: e.target.value })}
             />
           </label>
           <label>
