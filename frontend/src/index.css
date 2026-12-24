@@ -1260,28 +1260,6 @@ textarea {
   margin: 0;
 }
 
-.btn-wishlist {
-  background: #f1f5f9;
-  color: #e8721b;
-  border: 1px solid #e2e8f0;
-  padding: 0.85rem 2.25rem;
-  font-size: 1.15rem;
-  font-weight: 700;
-  border-radius: 8px;
-  cursor: pointer;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
-  transition: all 0.2s ease-in-out;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  width: fit-content;
-}
-
-.btn-wishlist:hover {
-  background: #e2e8f0;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 16px rgba(15, 23, 42, 0.08);
-}
-
 .btn-add-cart-large {
   background: #e8721b;
   color: #ffffff;

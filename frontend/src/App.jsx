@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { CartProvider } from './context/CartContext';
 import Header from './components/Header';
@@ -25,17 +25,29 @@ const OrderPage = lazy(() => import('./pages/OrderPage'));
 const AdminLayout = lazy(() => import('./components/AdminLayout'));
 const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
 const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
+const AdminOrdersPage = lazy(() => import('./pages/admin/AdminOrdersPage'));
 const AdminInventoryPage = lazy(() => import('./pages/admin/AdminInventoryPage'));
 const AdminReportsPage = lazy(() => import('./pages/admin/AdminReportsPage'));
 const AdminAddProductPage = lazy(() => import('./pages/admin/AdminAddProductPage'));
 const AdminReturnsDamagesPage = lazy(() => import('./pages/admin/AdminReturnsDamagesPage'));
 const AdminChangePasswordPage = lazy(() => import('./pages/admin/AdminChangePasswordPage'));
 
+function ScrollToTop() {
+  const { pathname, search } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname, search]);
+
+  return null;
+}
+
 function App() {
   return (
     <AuthProvider>
       <CartProvider>
         <BrowserRouter>
+          <ScrollToTop />
           <Suspense fallback={<Loader />}>
             <Routes>
               {/* Admin Routes — separate layout, no Header/Footer */}
@@ -49,6 +61,7 @@ function App() {
                 }
               >
                 <Route path="dashboard" element={<AdminDashboardPage />} />
+                <Route path="orders" element={<AdminOrdersPage />} />
                 <Route path="inventory" element={<AdminInventoryPage />} />
                 <Route path="returns-damages" element={<AdminReturnsDamagesPage />} />
                 <Route path="reports" element={<AdminReportsPage />} />

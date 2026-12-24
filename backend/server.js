@@ -33,11 +33,30 @@ app.use(
   })
 );
 
-// Multi-origin CORS (comma-separated CLIENT_URL)
-const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
-  .split(',')
-  .map((o) => o.trim().replace(/\/+$/, ''))
-  .filter(Boolean);
+// Multi-origin CORS (comma-separated CLIENT_URL; automatically allows both www and apex variants)
+const allowedOrigins = Array.from(
+  new Set(
+    (process.env.CLIENT_URL || 'http://localhost:5173')
+      .split(',')
+      .map((o) => o.trim().replace(/\/+$/, ''))
+      .filter(Boolean)
+      .flatMap((origin) => {
+        try {
+          const parsed = new URL(origin);
+          if (parsed.hostname === 'localhost' || /^\d+\.\d+\.\d+\.\d+$/.test(parsed.hostname)) {
+            return [origin];
+          }
+          const altHost = parsed.hostname.startsWith('www.')
+            ? parsed.hostname.slice(4)
+            : `www.${parsed.hostname}`;
+          const altOrigin = `${parsed.protocol}//${altHost}${parsed.port ? `:${parsed.port}` : ''}`;
+          return [origin, altOrigin];
+        } catch {
+          return [origin];
+        }
+      })
+  )
+);
 
 app.use(
   cors({

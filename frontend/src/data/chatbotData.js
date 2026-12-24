@@ -8,10 +8,10 @@
  */
 
 export const CHATBOT_CONFIG = {
-  botName: 'AutoRelax Oil Advisor',
+  botName: 'AutoRelax AI Advisor',
   subtitle: 'Find the right oil & fluids for your car',
   welcomeMessage:
-    "Hi! I'm your AutoRelax Car Oil Advisor. Tell me your Toyota model (e.g. Grande, Corolla, Yaris, Aqua, Hilux Vigo Champ, Camry) and model year, and I'll suggest the best oil and details for you.",
+    "Hi! I'm your AutoRelax AI Advisor. Tell me your Toyota model (e.g. Grande, Corolla, Yaris, Aqua, Hilux Vigo Champ, Camry) and model year, and I'll suggest the best oil and details for you.",
   fallbackDetails: {
     recommendedOil: 'Petron Plus (SPCF 10W-30) (Multi Grade)-4L or Taglon (SN 5W-50)-3.5L',
     viscosity: 'SPCF 10W-30 / SN 5W-50',

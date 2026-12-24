@@ -8,12 +8,18 @@ const cartReducer = (state, action) => {
       return action.payload;
     case 'ADD_ITEM': {
       const exist = state.find((x) => x._id === action.payload._id);
+      const maxStock = Number(action.payload.countInStock);
       if (exist) {
+        const nextQty = exist.qty + action.payload.qty;
+        const clampedQty = maxStock > 0 ? Math.min(nextQty, maxStock) : nextQty;
         return state.map((x) =>
-          x._id === action.payload._id ? { ...x, qty: x.qty + action.payload.qty } : x
+          x._id === action.payload._id
+            ? { ...x, qty: clampedQty, countInStock: action.payload.countInStock ?? x.countInStock }
+            : x
         );
       }
-      return [...state, action.payload];
+      const initialQty = maxStock > 0 ? Math.min(action.payload.qty, maxStock) : action.payload.qty;
+      return [...state, { ...action.payload, qty: initialQty }];
     }
     case 'UPDATE_QTY':
       return state.map((x) => (x._id === action.payload.id ? { ...x, qty: action.payload.qty } : x));
@@ -38,11 +44,29 @@ const readStoredCart = () => {
   }
 };
 
+const serializeCartForStorage = (items) =>
+  items.map((item) => {
+    const isDataUri = typeof item.image === 'string' && item.image.startsWith('data:');
+    return {
+      ...item,
+      image: isDataUri ? '' : item.image,
+    };
+  });
+
 export const CartProvider = ({ children }) => {
   const [cartItems, dispatch] = useReducer(cartReducer, undefined, readStoredCart);
 
   useEffect(() => {
-    localStorage.setItem('cartItems', JSON.stringify(cartItems));
+    try {
+      localStorage.setItem('cartItems', JSON.stringify(serializeCartForStorage(cartItems)));
+    } catch {
+      try {
+        const minimal = cartItems.map(({ image, ...rest }) => rest);
+        localStorage.setItem('cartItems', JSON.stringify(minimal));
+      } catch {
+        // Ignore storage quota / private mode failures so cart still works in memory
+      }
+    }
   }, [cartItems]);
 
   const addToCart = (product, qty = 1) => {

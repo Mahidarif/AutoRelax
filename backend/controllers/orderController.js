@@ -178,6 +178,26 @@ export const getOrders = async (req, res, next) => {
   }
 };
 
+export const updateOrderToProceeded = async (req, res, next) => {
+  try {
+    const order = await Order.findById(req.params.id).populate('user', 'id name email');
+    if (!order) {
+      return res.status(404).json({ message: 'Order not found' });
+    }
+
+    if (order.isProceeded) {
+      return res.status(400).json({ message: 'Order is already marked as proceeded' });
+    }
+
+    order.isProceeded = true;
+    order.proceededAt = Date.now();
+    const updatedOrder = await order.save();
+    res.json(updatedOrder);
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const updateOrderToDelivered = async (req, res, next) => {
   try {
     const order = await Order.findById(req.params.id);

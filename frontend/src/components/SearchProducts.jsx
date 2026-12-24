@@ -1,6 +1,6 @@
 const SearchProducts = ({ value, onChange }) => {
   return (
-    <div style={{ position: 'relative', width: '300px' }}>
+    <div style={{ position: 'relative', width: '100%', maxWidth: '300px' }}>
       <input
         type="text"
         value={value}

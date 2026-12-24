@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import api from '../utils/api';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
 import { formatPrice } from '../utils/helpers';
@@ -11,9 +12,8 @@ const CartPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [shippingOption, setShippingOption] = useState(() => {
-    return localStorage.getItem('shippingOption') || 'delivery';
-  });
+  const [shippingOption, setShippingOption] = useState('delivery');
+  const [hydratedImages, setHydratedImages] = useState({});
 
   const shipping = shippingOption === 'pickup' ? 0 : 250;
   const total = cartTotal + shipping;
@@ -21,6 +21,34 @@ const CartPage = () => {
   useEffect(() => {
     localStorage.setItem('shippingOption', shippingOption);
   }, [shippingOption]);
+
+  useEffect(() => {
+    const missingIds = cartItems
+      .filter((item) => !item.image && !hydratedImages[item._id])
+      .map((item) => item._id);
+
+    if (missingIds.length === 0) return;
+
+    let cancelled = false;
+    Promise.all(
+      missingIds.map((id) =>
+        api
+          .get(`/products/${id}`)
+          .then((res) => [id, res.data?.image || ''])
+          .catch(() => [id, ''])
+      )
+    ).then((entries) => {
+      if (cancelled) return;
+      const updates = Object.fromEntries(entries.filter(([, img]) => Boolean(img)));
+      if (Object.keys(updates).length > 0) {
+        setHydratedImages((prev) => ({ ...prev, ...updates }));
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [cartItems, hydratedImages]);
 
   const handleCheckout = () => {
     navigate('/checkout');
@@ -44,9 +72,32 @@ const CartPage = () => {
 
       <div className="cart-layout">
         <div className="cart-items">
-          {cartItems.map((item) => (
+          {cartItems.map((item) => {
+            const itemImage = item.image || hydratedImages[item._id];
+            return (
             <div key={item._id} className="cart-item">
-              <img src={item.image} alt={item.name} />
+              {itemImage ? (
+                <img src={itemImage} alt={item.name} />
+              ) : (
+                <div
+                  style={{
+                    width: '90px',
+                    height: '90px',
+                    borderRadius: '8px',
+                    background: '#f1f5f9',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#94a3b8',
+                  }}
+                >
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <polyline points="21 15 16 10 5 21" />
+                  </svg>
+                </div>
+              )}
               <div className="cart-item-info">
                 <Link to={`/product/${item._id}`}>{item.name}</Link>
                 <p>{formatPrice(item.price)}</p>
@@ -80,11 +131,31 @@ const CartPage = () => {
                 type="button"
                 className="btn btn-ghost btn-sm"
                 onClick={() => removeFromCart(item._id)}
+                aria-label="Remove item"
+                title="Remove"
+                style={{ color: '#dc2626', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
               >
-                Remove
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="3 6 5 6 21 6" />
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                  <path d="M10 11v6" />
+                  <path d="M14 11v6" />
+                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                </svg>
               </button>
             </div>
-          ))}
+            );
+          })}
         </div>
 
         <aside className="cart-summary">
@@ -106,7 +177,7 @@ const CartPage = () => {
               />
               Delivery (with Charges)
             </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.95rem', color: '#0e3d5b', cursor: 'pointer', fontWeight: '500' }}>
+            {/* <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.95rem', color: '#0e3d5b', cursor: 'pointer', fontWeight: '500' }}>
               <input 
                 type="radio" 
                 name="shippingOption" 
@@ -116,7 +187,7 @@ const CartPage = () => {
                 style={{ accentColor: '#e8721b' }}
               />
               Self Pick-up (from Warehouse)
-            </label>
+            </label> */}
           </div>
 
           <div className="summary-row">

@@ -43,9 +43,7 @@ const CheckoutPage = () => {
   const paymentMessage = queryParams.get('message');
 
   const shipping = (option) => (option === 'pickup' ? 0 : 250);
-  const [shippingOption, setShippingOption] = useState(() => {
-    return localStorage.getItem('shippingOption') || 'delivery';
-  });
+  const [shippingOption, setShippingOption] = useState('delivery');
 
   const total = cartTotal + shipping(shippingOption);
 
@@ -362,7 +360,7 @@ const CheckoutPage = () => {
               />
               Delivery (with Charges)
             </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.95rem', color: '#0e3d5b', cursor: 'pointer', fontWeight: '500' }}>
+            {/* <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.95rem', color: '#0e3d5b', cursor: 'pointer', fontWeight: '500' }}>
               <input
                 type="radio"
                 name="shippingOption"
@@ -372,7 +370,7 @@ const CheckoutPage = () => {
                 style={{ accentColor: '#e8721b' }}
               />
               Self Pick-up (from Warehouse)
-            </label>
+            </label> */}
           </div>
 
           <div className="summary-row">

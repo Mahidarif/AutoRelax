@@ -54,6 +54,7 @@ const ProductsPage = () => {
     const cat = params.get('category') || '';
     setSearchQuery(search);
     setCategory(cat);
+    setPage(1);
   }, [location.search]);
 
   const defaultCategories = [
@@ -383,7 +384,10 @@ const ProductsPage = () => {
 
                   disabled={page <= 1}
 
-                  onClick={() => setPage((p) => p - 1)}
+                  onClick={() => {
+                    setPage((p) => p - 1);
+                    window.scrollTo(0, 0);
+                  }}
 
                 >
 
@@ -405,7 +409,10 @@ const ProductsPage = () => {
 
                   disabled={page >= pages}
 
-                  onClick={() => setPage((p) => p + 1)}
+                  onClick={() => {
+                    setPage((p) => p + 1);
+                    window.scrollTo(0, 0);
+                  }}
 
                 >
 

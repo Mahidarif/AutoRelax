@@ -640,6 +640,134 @@
   background: #E2E8F0;
 }
 
+/* Orders Received Page */
+.admin-order-success-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  background: rgba(16, 185, 129, 0.12);
+  color: #065f46;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.admin-order-success-toast button {
+  background: none;
+  border: none;
+  color: #065f46;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.admin-order-items-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-width: 240px;
+}
+
+.admin-order-item-line {
+  font-size: 0.84rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-order-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.admin-btn-proceed {
+  background: var(--admin-green);
+  color: #ffffff;
+  border: none;
+  padding: 0.45rem 0.9rem;
+  border-radius: 7px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s, transform 0.15s;
+}
+
+.admin-btn-proceed:hover:not(:disabled) {
+  background: #059669;
+  transform: translateY(-1px);
+}
+
+.admin-btn-proceed:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.admin-proceeded-done {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--admin-green);
+  white-space: nowrap;
+}
+
+.admin-btn-view {
+  background: #F1F5F9;
+  color: var(--admin-text);
+  border: 1px solid #E2E8F0;
+  padding: 0.42rem 0.8rem;
+  border-radius: 7px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.admin-btn-view:hover {
+  background: #E2E8F0;
+  border-color: #CBD5E1;
+}
+
+.admin-order-modal-section {
+  padding: 0.85rem 0;
+  border-top: 1px solid #F1F5F9;
+}
+
+.admin-order-modal-section h3 {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--admin-text-muted);
+  margin: 0 0 0.55rem;
+}
+
+.admin-order-modal-section p {
+  margin: 0.25rem 0;
+  font-size: 0.88rem;
+  color: var(--admin-text);
+}
+
+.admin-order-modal-items {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.admin-order-modal-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  background: #F8FAFC;
+  border-radius: 8px;
+}
+
 /* Responsive Layout Adjustments */
 .admin-main-wrapper {
   display: flex;

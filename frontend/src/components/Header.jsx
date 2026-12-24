@@ -24,9 +24,41 @@ const Header = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const hoverTimeoutRef = useRef(null);
+  const searchContainerRef = useRef(null);
 
   const [isVisible, setIsVisible] = useState(true);
   const lastScrollYRef = useRef(0);
+
+  useEffect(() => {
+    setIsVisible(true);
+    lastScrollYRef.current = 0;
+    setSearchOpen(false);
+    setDropdownOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target)) {
+        setSearchOpen(false);
+      }
+    };
+
+    if (searchOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('touchstart', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [searchOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -59,12 +91,17 @@ const Header = () => {
   };
 
 
+  const supportsHover = () =>
+    typeof window !== 'undefined' && window.matchMedia('(hover: hover)').matches;
+
   const handleMouseEnter = () => {
+    if (!supportsHover()) return;
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
     setSearchOpen(true);
   };
 
   const handleMouseLeave = () => {
+    if (!supportsHover()) return;
     hoverTimeoutRef.current = setTimeout(() => {
       setSearchOpen(false);
     }, 300);
@@ -225,6 +262,26 @@ const Header = () => {
               display: none !important;
             }
           }
+
+          /* Mobile search popup positioning so it stays inside the viewport */
+          @media (max-width: 768px) {
+            .header-search-container {
+              position: static;
+              margin-right: 0;
+            }
+            .search-popup {
+              left: 1rem;
+              right: 1rem;
+              top: calc(100% - 0.25rem);
+              min-width: 0;
+              width: auto;
+              max-width: calc(100vw - 2rem);
+              box-sizing: border-box;
+            }
+            .search-popup input {
+              min-width: 0;
+            }
+          }
         `}
       </style>
       <header className={`header ${isVisible ? '' : 'header-hidden'}`}>
@@ -269,6 +326,7 @@ const Header = () => {
           {/* Search Popup - Only visible on non-products pages */}
           {!isProductsPage && (
             <div 
+              ref={searchContainerRef}
               className="header-search-container"
               onMouseEnter={handleMouseEnter}
               onMouseLeave={handleMouseLeave}

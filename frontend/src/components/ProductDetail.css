@@ -196,13 +196,13 @@
   box-shadow: 0 4px 14px rgba(17, 42, 52, 0.2);
 }
 
-.btn-add-to-cart:hover {
+.btn-add-to-cart:not(:disabled):hover {
   background: #0e3d5b;
   transform: translateY(-2px);
   box-shadow: 0 6px 20px rgba(14, 61, 91, 0.25);
 }
 
-.btn-add-wishlist {
+.btn-buy-now {
   background: transparent;
   color: #112a34;
   border: 2px solid #112a34;
@@ -216,7 +216,7 @@
   transition: all 0.25s ease;
 }
 
-.btn-add-wishlist:hover {
+.btn-buy-now:not(:disabled):hover {
   background: #112a34;
   color: #ffffff;
   transform: translateY(-2px);
@@ -279,7 +279,7 @@
     font-size: 1.5rem;
   }
 
-  .btn-add-to-cart, .btn-add-wishlist {
+  .btn-add-to-cart, .btn-buy-now {
     font-size: 1rem;
     padding: 0.95rem;
     min-height: 44px;

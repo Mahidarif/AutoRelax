@@ -141,7 +141,7 @@ const CarOilChatbot = () => {
       {isOpen && (
         <section
           className="car-chatbot-window"
-          aria-label="Car Oil Advisor Chatbot"
+          aria-label="AI Advisor Chatbot"
           role="dialog"
         >
           <header className="car-chatbot-header">
@@ -357,7 +357,7 @@ const CarOilChatbot = () => {
         type="button"
         className={`car-chatbot-launcher ${isOpen ? 'is-open' : ''}`}
         onClick={() => setIsOpen((prev) => !prev)}
-        aria-label={isOpen ? 'Close Oil Advisor chat' : 'Open Oil Advisor chat'}
+        aria-label={isOpen ? 'Close AI Advisor chat' : 'Open AI Advisor chat'}
         aria-expanded={isOpen}
       >
         {isOpen ? (
@@ -370,7 +370,7 @@ const CarOilChatbot = () => {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
             </svg>
-            <span className="car-chatbot-launcher-label">Oil Advisor</span>
+            <span className="car-chatbot-launcher-label">AI Advisor</span>
           </>
         )}
       </button>

@@ -200,9 +200,6 @@ const ContactPage = () => {
                   <p style={{ fontSize: '1.1rem', color: '#0e3d5b', fontWeight: '600' }}>
                     03117229090
                   </p>
-                  <p style={{ fontSize: '0.95rem', color: '#64748b', marginTop: '0.5rem' }}>
-                    Available 9 AM - 6 PM, Monday-Sunday
-                  </p>
                 </div>
 
                 {/* Address */}
@@ -211,7 +208,6 @@ const ContactPage = () => {
                     Address
                   </h3>
                   <p style={{ fontSize: '1rem', color: '#0e3d5b', lineHeight: '1.6' }}>
-                    Plot 55, Block Zinia<br />
                     Bahria Nasheman<br />
                     Lahore, Pakistan
                   </p>
@@ -236,7 +232,7 @@ const ContactPage = () => {
                     Business Hours
                   </h3>
                   <p style={{ fontSize: '0.95rem', marginBottom: '0.5rem' }}>
-                    Monday - Sunday: 9:00 AM - 6:00 PM
+                    Open 24 Hours
                   </p>
                 </div>
               </div>

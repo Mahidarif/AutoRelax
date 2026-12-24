@@ -80,6 +80,7 @@ const OrderPage = () => {
           <p>Placed on {new Date(order.createdAt).toLocaleString()}</p>
           <p>Payment Method: {order.paymentMethod}</p>
           <p>Payment Status: {order.isPaid ? `Paid on ${new Date(order.paidAt).toLocaleString()}` : 'Pending'}</p>
+          <p>Order Status: {order.isProceeded ? `Proceeded on ${new Date(order.proceededAt).toLocaleString()}` : 'Pending'}</p>
           <p>Delivery: {order.isDelivered ? 'Delivered' : 'Not delivered yet'}</p>
         </section>
 

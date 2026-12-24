@@ -36,6 +36,8 @@ const orderSchema = new mongoose.Schema(
     totalPrice: { type: Number, required: true, default: 0 },
     isPaid: { type: Boolean, default: false },
     paidAt: Date,
+    isProceeded: { type: Boolean, default: false },
+    proceededAt: Date,
     isDelivered: { type: Boolean, default: false },
     deliveredAt: Date,
   },

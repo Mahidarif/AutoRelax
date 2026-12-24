@@ -24,16 +24,9 @@ const ProductDetailContainer = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [qty, setQty] = useState(1);
-  const [wishlisted, setWishlisted] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem('wishlistIds') || '[]');
-      return Array.isArray(saved) && saved.includes(id);
-    } catch {
-      return false;
-    }
-  });
 
   useEffect(() => {
+    setQty(1);
     const fetchProduct = async () => {
       setLoading(true);
       try {
@@ -61,32 +54,23 @@ const ProductDetailContainer = () => {
     fetchProduct();
   }, [id]);
 
+  const buildCartProduct = () => ({
+    _id: id,
+    name: productData.title,
+    price: productData.price,
+    image: productData.image,
+    countInStock: productData.quantity
+  });
+
   const handleAddToCart = () => {
     if (!productData) return;
-    // Map back to format expected by addToCart helper (requires name, price, etc.)
-    const originalProductFormat = {
-      _id: id,
-      name: productData.title,
-      price: productData.price,
-      image: productData.image,
-      countInStock: productData.quantity
-    };
-    addToCart(originalProductFormat, qty);
-    navigate('/cart');
+    addToCart(buildCartProduct(), qty);
   };
 
-  const handleAddToWishlist = () => {
-    try {
-      const raw = JSON.parse(localStorage.getItem('wishlistIds') || '[]');
-      const list = Array.isArray(raw) ? raw : [];
-      const nextList = list.includes(id)
-        ? list.filter((itemId) => itemId !== id)
-        : [...list, id];
-      localStorage.setItem('wishlistIds', JSON.stringify(nextList));
-      setWishlisted(nextList.includes(id));
-    } catch {
-      setWishlisted((prev) => !prev);
-    }
+  const handleBuyNow = () => {
+    if (!productData) return;
+    addToCart(buildCartProduct(), qty);
+    navigate('/checkout');
   };
 
   const handleAskMe = () => {
@@ -135,9 +119,8 @@ const ProductDetailContainer = () => {
             setQty={setQty} 
             inStock={inStock} 
             maxQty={quantity} 
-            wishlisted={wishlisted}
             onAddToCart={handleAddToCart} 
-            onAddToWishlist={handleAddToWishlist} 
+            onBuyNow={handleBuyNow} 
           />
         </div>
 
