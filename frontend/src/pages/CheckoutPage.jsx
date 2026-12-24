@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import api from '../utils/api';
 import { useCart } from '../context/CartContext';
@@ -37,6 +37,7 @@ const CheckoutPage = () => {
   const [jazzcashNumber, setJazzcashNumber] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const orderPlacedRef = useRef(false);
 
   const queryParams = new URLSearchParams(location.search);
   const paymentStatus = queryParams.get('payment');
@@ -94,11 +95,12 @@ const CheckoutPage = () => {
 
       // Cash on Delivery
       const { data: order } = await api.post('/orders', orderData);
+      orderPlacedRef.current = true;
       clearCart();
       const tokenQuery = order.guestAccessToken
         ? `?token=${encodeURIComponent(order.guestAccessToken)}`
         : '';
-      navigate(`/order/${order._id}${tokenQuery}`);
+      navigate(`/order/${order._id}${tokenQuery}`, { replace: true });
     } catch (err) {
       setError(getErrorMessage(err));
       setLoading(false);
@@ -106,12 +108,12 @@ const CheckoutPage = () => {
   };
 
   useEffect(() => {
-    if (cartItems.length === 0 && paymentStatus !== 'failed') {
+    if (!orderPlacedRef.current && cartItems.length === 0 && paymentStatus !== 'failed') {
       navigate('/cart');
     }
   }, [cartItems, navigate, paymentStatus]);
 
-  if (cartItems.length === 0 && paymentStatus !== 'failed') {
+  if (!orderPlacedRef.current && cartItems.length === 0 && paymentStatus !== 'failed') {
     return null;
   }
 
