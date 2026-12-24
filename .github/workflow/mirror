@@ -1,0 +1,18 @@
+on:
+  push:
+    branches: [ '**' ]
+    tags: [ '**' ]
+  workflow_dispatch:
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Push to destination repo
+        uses: ad-m/github-push-action@master
+        with:
+          github_token: ${{ secrets.Mirrortoken }}
+          repository: hassaan2075/autorelax4
+          force: true
