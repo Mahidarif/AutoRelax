@@ -13,6 +13,6 @@ jobs:
       - name: Push to destination repo
         uses: ad-m/github-push-action@master
         with:
-          github_token: ${{ secrets.Mirrortoken }}
+          github_token: ${{ secrets.MIRRORTOKEN }}
           repository: hassaan2075/autorelax4
           force: true
